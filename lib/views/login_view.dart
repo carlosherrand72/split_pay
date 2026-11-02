@@ -31,7 +31,7 @@ class VistaInicioSesion extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'SplitFair',
+                  'SplitPay',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 32,
