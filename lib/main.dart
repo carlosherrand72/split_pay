@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'config/app_theme.dart';
+import 'views/inicio_view.dart';
 import 'views/login_view.dart';
 import 'views/dashboard_view.dart';
 import 'views/create_bill_view.dart';
@@ -20,8 +21,9 @@ class AplicacionSplitPay extends StatelessWidget {
       title: 'SplitPay',
       debugShowCheckedModeBanner: false,
       theme: TemaAplicacion.temaClaro,
-      initialRoute: '/login',
+      initialRoute: '/inicio',
       routes: {
+        '/inicio': (contexto) => const VistaInicio(),
         '/login': (contexto) => const VistaInicioSesion(),
         '/dashboard': (contexto) => const VistaPanel(),
         '/create-bill': (contexto) => const VistaCrearCuenta(),
