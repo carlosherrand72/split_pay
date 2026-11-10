@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "906579943019",
+    "project_id": "splitpay-mobile",
+    "storage_bucket": "splitpay-mobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:906579943019:android:bc9dede0acb94c32125b2e",
+        "android_client_info": {
+          "package_name": "com.example.split_pay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAf--5PHVlTHQr1m2s_pnzfLAtonN63tuo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

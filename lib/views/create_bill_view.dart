@@ -137,8 +137,8 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
         montoTotal = deudores.fold(0.0, (sum, d) => sum + d.monto);
       }
 
-      // Guardar en Firestore
-      await _controladorCuentas.crearCuenta(
+      // Guardar en Firestore y capturar el ID
+      final idCuenta = await _controladorCuentas.crearCuenta(
         titulo: _controladorTitulo.text.trim(),
         montoTotal: montoTotal,
         deudores: deudores,
@@ -160,7 +160,8 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  Navigator.pushNamed(context, '/qr-carousel');
+                  Navigator.pushNamed(context, '/qr-carousel',
+                      arguments: idCuenta);
                 },
                 child: const Text('Ver Códigos QR'),
               ),
@@ -204,194 +205,199 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
   Widget build(BuildContext contexto) {
     return Scaffold(
       appBar: AppBar(title: const Text('Nueva Cuenta')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _claveFormulario,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Campo de título con validación
-              TextFormField(
-                controller: _controladorTitulo,
-                validator: _validarTitulo,
-                decoration: InputDecoration(
-                  labelText: 'Título de la salida (ej. Almuerzo)',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Switch para dividir en partes iguales
-              Card(
-                elevation: 0,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: SwitchListTile(
-                  title: const Text('¿Todos pagan lo mismo?'),
-                  subtitle: Text(
-                    _dividirEnPartesIguales
-                        ? 'Monto idéntico por persona'
-                        : 'Montos personalizados por persona',
-                  ),
-                  value: _dividirEnPartesIguales,
-                  onChanged: (valor) {
-                    setState(() {
-                      _dividirEnPartesIguales = valor;
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              if (_dividirEnPartesIguales) ...[
-                TextFormField(
-                  controller: _controladorMontoPorPersona,
-                  keyboardType: TextInputType.number,
-                  validator: _validarMonto,
-                  decoration: InputDecoration(
-                    labelText: 'Monto por persona (RD\$)',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: Form(
+              key: _claveFormulario,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Campo de título con validación
+                  TextFormField(
+                    controller: _controladorTitulo,
+                    validator: _validarTitulo,
+                    decoration: InputDecoration(
+                      labelText: 'Título de la salida (ej. Almuerzo)',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
                     ),
-                    filled: true,
-                    fillColor: Colors.white,
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _controladorCantidadPersonas,
-                  keyboardType: TextInputType.number,
-                  validator: (valor) {
-                    if (valor == null || valor.isEmpty) {
-                      return 'Ingresa la cantidad';
-                    }
-                    final num = int.tryParse(valor);
-                    if (num == null || num < 1) {
-                      return 'Mínimo 1 persona';
-                    }
-                    return null;
-                  },
-                  decoration: InputDecoration(
-                    labelText: 'Cantidad de personas esperadas',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                ),
-              ] else ...[
-                const Text(
-                  'Deudores y Montos Exactos',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-                const SizedBox(height: 8),
+                  const SizedBox(height: 16),
 
-                // Lista dinámica de participantes
-                ...List.generate(_participantes.length, (indice) {
-                  return Card(
+                  // Switch para dividir en partes iguales
+                  Card(
                     elevation: 0,
-                    margin: const EdgeInsets.only(bottom: 8),
                     color: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12.0),
-                      child: Row(
-                        children: [
-                          // Campo nombre
-                          Expanded(
-                            flex: 2,
-                            child: TextFormField(
-                              controller: _participantes[indice]['nombre'],
-                              validator: _validarNombre,
-                              decoration: InputDecoration(
-                                labelText: 'Nombre',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Campo monto
-                          Expanded(
-                            flex: 2,
-                            child: TextFormField(
-                              controller: _participantes[indice]['monto'],
-                              keyboardType: TextInputType.number,
-                              validator: _validarMonto,
-                              decoration: InputDecoration(
-                                labelText: 'RD\$',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Botón eliminar
-                          IconButton(
-                            onPressed: () => _eliminarParticipante(indice),
-                            icon: const Icon(Icons.remove_circle_outline,
-                                color: Colors.red),
-                          ),
-                        ],
+                    child: SwitchListTile(
+                      title: const Text('¿Todos pagan lo mismo?'),
+                      subtitle: Text(
+                        _dividirEnPartesIguales
+                            ? 'Monto idéntico por persona'
+                            : 'Montos personalizados por persona',
+                      ),
+                      value: _dividirEnPartesIguales,
+                      onChanged: (valor) {
+                        setState(() {
+                          _dividirEnPartesIguales = valor;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (_dividirEnPartesIguales) ...[
+                    TextFormField(
+                      controller: _controladorMontoPorPersona,
+                      keyboardType: TextInputType.number,
+                      validator: _validarMonto,
+                      decoration: InputDecoration(
+                        labelText: 'Monto por persona (RD\$)',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
                       ),
                     ),
-                  );
-                }),
-
-                // Botón agregar participante
-                OutlinedButton.icon(
-                  onPressed: _agregarParticipante,
-                  icon: const Icon(Icons.person_add_alt_1),
-                  label: const Text('Agregar otro participante'),
-                ),
-              ],
-              const SizedBox(height: 32),
-
-              // Botón guardar con estado de carga
-              ElevatedButton(
-                onPressed: _guardando ? null : _guardarCuenta,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: TemaAplicacion.colorPrimario,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: _guardando
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _controladorCantidadPersonas,
+                      keyboardType: TextInputType.number,
+                      validator: (valor) {
+                        if (valor == null || valor.isEmpty) {
+                          return 'Ingresa la cantidad';
+                        }
+                        final num = int.tryParse(valor);
+                        if (num == null || num < 1) {
+                          return 'Mínimo 1 persona';
+                        }
+                        return null;
+                      },
+                      decoration: InputDecoration(
+                        labelText: 'Cantidad de personas esperadas',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      )
-                    : const Text(
-                        'Generar Códigos de Cobro',
-                        style: TextStyle(fontSize: 16),
+                        filled: true,
+                        fillColor: Colors.white,
                       ),
+                    ),
+                  ] else ...[
+                    const Text(
+                      'Deudores y Montos Exactos',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Lista dinámica de participantes
+                    ...List.generate(_participantes.length, (indice) {
+                      return Card(
+                        elevation: 0,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12.0),
+                          child: Row(
+                            children: [
+                              // Campo nombre
+                              Expanded(
+                                flex: 2,
+                                child: TextFormField(
+                                  controller: _participantes[indice]['nombre'],
+                                  validator: _validarNombre,
+                                  decoration: InputDecoration(
+                                    labelText: 'Nombre',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // Campo monto
+                              Expanded(
+                                flex: 2,
+                                child: TextFormField(
+                                  controller: _participantes[indice]['monto'],
+                                  keyboardType: TextInputType.number,
+                                  validator: _validarMonto,
+                                  decoration: InputDecoration(
+                                    labelText: 'RD\$',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Botón eliminar
+                              IconButton(
+                                onPressed: () => _eliminarParticipante(indice),
+                                icon: const Icon(Icons.remove_circle_outline,
+                                    color: Colors.red),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+
+                    // Botón agregar participante
+                    OutlinedButton.icon(
+                      onPressed: _agregarParticipante,
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: const Text('Agregar otro participante'),
+                    ),
+                  ],
+                  const SizedBox(height: 32),
+
+                  // Botón guardar con estado de carga
+                  ElevatedButton(
+                    onPressed: _guardando ? null : _guardarCuenta,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: TemaAplicacion.colorPrimario,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _guardando
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Generar Códigos de Cobro',
+                            style: TextStyle(fontSize: 16),
+                          ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
