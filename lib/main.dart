@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
 import 'config/app_theme.dart';
+import 'views/inicio_view.dart';
 import 'views/login_view.dart';
 import 'views/register_view.dart';
 import 'views/dashboard_view.dart';
@@ -28,8 +29,9 @@ class AplicacionSplitPay extends StatelessWidget {
       title: 'SplitPay',
       debugShowCheckedModeBanner: false,
       theme: TemaAplicacion.temaClaro,
-      initialRoute: '/login',
+      initialRoute: '/inicio',
       routes: {
+        '/inicio': (contexto) => const VistaInicio(),
         '/login': (contexto) => const VistaInicioSesion(),
         '/register': (contexto) => const VistaRegistro(),
         '/dashboard': (contexto) => const VistaPanel(),

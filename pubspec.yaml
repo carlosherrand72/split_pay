@@ -17,6 +17,9 @@ dependencies:
   firebase_auth: ^5.5.1
   shared_preferences: ^2.5.3
 
+  # Tipografía Inter (la misma de la guía de estilo en Figma)
+  google_fonts: ^6.2.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
