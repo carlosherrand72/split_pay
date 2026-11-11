@@ -5,7 +5,10 @@ import '../controllers/auth_controller.dart';
 import '../controllers/bill_controller.dart';
 import '../models/bill_model.dart';
 import '../services/firebase_service.dart';
+import '../widgets/chip_estado.dart';
 
+/// Panel principal (mockup "03 · Dashboard").
+/// Diseño original Figma + datos en tiempo real de Firestore.
 class VistaPanel extends StatefulWidget {
   const VistaPanel({super.key});
 
@@ -32,11 +35,12 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     }
   }
 
-  // Confirmar eliminación de cuenta
+  /// Diálogo de confirmación antes de eliminar una cuenta.
   void _confirmarEliminacion(BuildContext contexto, ModeloCuenta cuenta) {
     showDialog(
       context: contexto,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Eliminar Cuenta'),
         content: Text(
           '¿Estás seguro de eliminar "${cuenta.titulo}"? '
@@ -55,14 +59,16 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                 ScaffoldMessenger.of(contexto).showSnackBar(
                   SnackBar(
                     content: Text('Cuenta "${cuenta.titulo}" eliminada'),
-                    backgroundColor: Colors.red,
+                    backgroundColor: TemaAplicacion.colorPendiente,
                   ),
                 );
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Eliminar',
-                style: TextStyle(color: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
           ),
         ],
       ),
@@ -72,148 +78,68 @@ class _EstadoVistaPanel extends State<VistaPanel> {
   @override
   Widget build(BuildContext contexto) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mi Billetera'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: 'Historial',
-            onPressed: () => Navigator.pushNamed(contexto, '/history'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.qr_code_scanner),
-            onPressed: () => Navigator.pushNamed(contexto, '/pay-bill'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => _controladorAuth.cerrarSesion(contexto),
-          ),
-        ],
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
+      body: SafeArea(
+        child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               children: [
-                // Tarjeta de bienvenida con saldo
-                Container(
-                  padding: const EdgeInsets.all(24.0),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        TemaAplicacion.colorPrimario,
-                        TemaAplicacion.colorPrimarioClaro,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.blue.withOpacity(0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Hola, $_nombreUsuario',
-                        style: const TextStyle(color: Colors.white70, fontSize: 14),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Saldo Simulado Disponible',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'RD\$ 5,450.00',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: () =>
-                                Navigator.pushNamed(contexto, '/create-bill'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: TemaAplicacion.colorPrimario,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Crear Cuenta'),
-                          ),
-                          const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                Navigator.pushNamed(contexto, '/pay-bill'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white70),
-                              backgroundColor: Colors.white.withOpacity(0.15),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Icon(Icons.camera_alt_outlined),
-                            label: const Text('Escanear QR'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                // ── Encabezado ──
+                _buildEncabezado(contexto),
                 const SizedBox(height: 24),
 
-                const Text(
-                  'Cuentas y Salidas Recientes',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: TemaAplicacion.colorTextoPrimario,
-                  ),
-                ),
-                const SizedBox(height: 12),
+                // ── Tarjeta de saldo (azul marino) ──
+                _buildTarjetaSaldo(contexto),
+                const SizedBox(height: 24),
 
-                // Lista en tiempo real desde Firestore
+                // ── Título de sección ──
+                Row(
+                  children: [
+                    const Text(
+                      'Cuentas recientes',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: TemaAplicacion.colorTextoPrimario,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.pushNamed(contexto, '/history'),
+                      child: const Text('Ver todas'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+
+                // ── Lista en tiempo real desde Firestore ──
                 StreamBuilder<List<ModeloCuenta>>(
                   stream: _controladorCuentas.obtenerCuentasStream(),
                   builder: (contexto, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32.0),
-                          child: CircularProgressIndicator(),
-                        ),
+                      return const Padding(
+                        padding: EdgeInsets.all(32.0),
+                        child: Center(child: CircularProgressIndicator()),
                       );
                     }
 
                     if (snapshot.hasError) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32.0),
+                      return Padding(
+                        padding: const EdgeInsets.all(32.0),
+                        child: Center(
                           child: Column(
                             children: [
-                              const Icon(Icons.error_outline,
-                                  size: 48, color: Colors.red),
+                              Icon(Icons.error_outline,
+                                  size: 48,
+                                  color: TemaAplicacion.colorPendiente),
                               const SizedBox(height: 8),
                               Text(
                                 'Error al cargar cuentas:\n${snapshot.error}',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.red),
+                                style: TextStyle(
+                                    color: TemaAplicacion.colorPendiente),
                               ),
                             ],
                           ),
@@ -224,18 +150,20 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                     final cuentas = snapshot.data ?? [];
 
                     if (cuentas.isEmpty) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32.0),
+                      return Padding(
+                        padding: const EdgeInsets.all(32.0),
+                        child: Center(
                           child: Column(
                             children: [
                               Icon(Icons.receipt_long,
-                                  size: 48, color: Colors.grey),
-                              SizedBox(height: 8),
+                                  size: 48,
+                                  color: TemaAplicacion.colorTextoSecundario),
+                              const SizedBox(height: 8),
                               Text(
                                 'No hay cuentas aún.\nCrea tu primera cuenta.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.grey),
+                                style: TextStyle(
+                                    color: TemaAplicacion.colorTextoSecundario),
                               ),
                             ],
                           ),
@@ -243,59 +171,13 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                       );
                     }
 
-                    return ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: cuentas.length,
-                      itemBuilder: (contexto, indice) {
-                        final cuenta = cuentas[indice];
-                        final pagados = cuenta.deudores
-                            .where((d) => d.estado == 'Pagado')
-                            .length;
-
-                        return Dismissible(
-                          key: Key(cuenta.identificador),
-                          direction: DismissDirection.endToStart,
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            decoration: BoxDecoration(
-                              color: Colors.red,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.delete, color: Colors.white),
-                          ),
-                          confirmDismiss: (direction) async {
-                            _confirmarEliminacion(contexto, cuenta);
-                            return false;
-                          },
-                          child: Card(
-                            elevation: 1,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: ListTile(
-                              leading: const CircleAvatar(
-                                backgroundColor: Color(0xFFDEEBFF),
-                                child: Icon(
-                                  Icons.restaurant,
-                                  color: TemaAplicacion.colorPrimario,
-                                ),
-                              ),
-                              title: Text(cuenta.titulo),
-                              subtitle: Text(
-                                'Total: RD\$ ${cuenta.montoTotal.toStringAsFixed(2)} '
-                                '• $pagados/${cuenta.deudores.length} pagados',
-                              ),
-                              trailing:
-                                  const Icon(Icons.arrow_forward_ios, size: 16),
-                              onTap: () => Navigator.pushNamed(
-                                  contexto, '/qr-carousel',
-                                  arguments: cuenta.identificador),
-                            ),
-                          ),
-                        );
-                      },
+                    return Column(
+                      children: [
+                        for (int i = 0; i < cuentas.length; i++) ...[
+                          _buildTarjetaCuenta(contexto, cuentas[i]),
+                          if (i < cuentas.length - 1) const SizedBox(height: 12),
+                        ],
+                      ],
                     );
                   },
                 ),
@@ -306,4 +188,359 @@ class _EstadoVistaPanel extends State<VistaPanel> {
       ),
     );
   }
+
+  // ──────────────────────────────────────────────────
+  //  WIDGETS PRIVADOS
+  // ──────────────────────────────────────────────────
+
+  /// "Hola de nuevo, [nombre]" + botones de acción.
+  Widget _buildEncabezado(BuildContext contexto) {
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: TemaAplicacion.colorAzulSuave,
+          child: Text(
+            _nombreUsuario.isNotEmpty ? _nombreUsuario[0].toUpperCase() : 'U',
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: TemaAplicacion.colorPrimario,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Hola de nuevo,',
+                style: TextStyle(
+                    fontSize: 13,
+                    color: TemaAplicacion.colorTextoSecundario),
+              ),
+              Text(
+                _nombreUsuario,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: TemaAplicacion.colorTextoPrimario,
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Botón historial
+        Container(
+          decoration: BoxDecoration(
+            color: TemaAplicacion.colorSuperficie,
+            borderRadius: TemaAplicacion.bordeRedondeado,
+            border: Border.all(color: TemaAplicacion.colorBorde),
+          ),
+          child: IconButton(
+            tooltip: 'Historial',
+            icon: const Icon(Icons.history,
+                color: TemaAplicacion.colorTextoPrimario),
+            onPressed: () => Navigator.pushNamed(contexto, '/history'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        // Botón cerrar sesión
+        Container(
+          decoration: BoxDecoration(
+            color: TemaAplicacion.colorSuperficie,
+            borderRadius: TemaAplicacion.bordeRedondeado,
+            border: Border.all(color: TemaAplicacion.colorBorde),
+          ),
+          child: IconButton(
+            tooltip: 'Cerrar sesión',
+            icon: const Icon(Icons.logout,
+                color: TemaAplicacion.colorTextoPrimario),
+            onPressed: () => _controladorAuth.cerrarSesion(contexto),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Tarjeta azul marino con saldo simulado y botones principales.
+  Widget _buildTarjetaSaldo(BuildContext contexto) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        color: TemaAplicacion.colorMarino,
+        child: Stack(
+          children: [
+            // Círculo decorativo
+            Positioned(
+              right: -60,
+              top: -60,
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: TemaAplicacion.colorPrimario.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Saldo simulado disponible',
+                          style: TextStyle(
+                              fontSize: 13, color: Color(0xFFA9B6CF)),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: TemaAplicacion.colorPrimarioClaro,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'Simulado',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: TemaAplicacion.colorMarino,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'RD\$ 5,450.00',
+                      style: TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => Navigator.pushNamed(
+                              contexto, '/create-bill'),
+                          style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(0, 48)),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Crear cuenta',
+                              style: TextStyle(fontSize: 14)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              Navigator.pushNamed(contexto, '/pay-bill'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.transparent,
+                            side: const BorderSide(
+                                color: Color(0xFF3B4A6B), width: 1.5),
+                          ),
+                          icon:
+                              const Icon(Icons.qr_code_scanner, size: 18),
+                          label: const Text('Escanear QR',
+                              style: TextStyle(fontSize: 14)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Tarjeta de una cuenta con Dismissible para eliminar deslizando.
+  Widget _buildTarjetaCuenta(BuildContext contexto, ModeloCuenta cuenta) {
+    final pagados =
+        cuenta.deudores.where((d) => d.estado == 'Pagado').toList();
+    final montoPagado =
+        pagados.fold<double>(0, (suma, d) => suma + d.monto);
+    final progreso =
+        cuenta.montoTotal == 0 ? 0.0 : montoPagado / cuenta.montoTotal;
+
+    return Dismissible(
+      key: Key(cuenta.identificador),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFDC2626),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      confirmDismiss: (direction) async {
+        _confirmarEliminacion(contexto, cuenta);
+        return false;
+      },
+      child: Material(
+        color: TemaAplicacion.colorSuperficie,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: TemaAplicacion.colorBorde),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.pushNamed(contexto, '/qr-carousel',
+              arguments: cuenta.identificador),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: TemaAplicacion.colorAzulSuave,
+                        borderRadius: TemaAplicacion.bordeRedondeado,
+                      ),
+                      child: const Icon(Icons.restaurant,
+                          color: TemaAplicacion.colorPrimario, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            cuenta.titulo,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: TemaAplicacion.colorTextoPrimario,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${formatearMonto(cuenta.montoTotal)} · ${cuenta.deudores.length} participantes',
+                            style: const TextStyle(
+                                fontSize: 13,
+                                color: TemaAplicacion.colorTextoSecundario),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right,
+                        color: TemaAplicacion.colorTextoSecundario),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Progreso de pagos
+                Row(
+                  children: [
+                    Text(
+                      '${pagados.length} de ${cuenta.deudores.length} pagado',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          color: TemaAplicacion.colorTextoSecundario),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${formatearMonto(montoPagado, decimales: 0)} de ${formatearMonto(cuenta.montoTotal, decimales: 0)}',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          color: TemaAplicacion.colorTextoSecundario),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progreso,
+                    minHeight: 8,
+                    backgroundColor: TemaAplicacion.colorBorde,
+                    color: TemaAplicacion.colorPrimario,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: TemaAplicacion.colorBorde),
+                const SizedBox(height: 4),
+
+                // Participantes
+                for (final deudor in cuenta.deudores)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: TemaAplicacion.colorFondo,
+                          child: Text(
+                            deudor.nombre[0],
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: TemaAplicacion.colorPrimario,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            deudor.nombre,
+                            style: const TextStyle(
+                                fontSize: 14,
+                                color: TemaAplicacion.colorTextoPrimario),
+                          ),
+                        ),
+                        Text(
+                          formatearMonto(deudor.monto, decimales: 0),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: TemaAplicacion.colorTextoPrimario,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ChipEstado(estado: deudor.estado),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Convierte 1800.0 en "RD$ 1,800.00" (o "RD$ 1,800" con decimales: 0).
+String formatearMonto(double monto, {int decimales = 2}) {
+  final partes = monto.toStringAsFixed(decimales).split('.');
+  final entero = partes[0].replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (coincidencia) => ',',
+  );
+  return decimales == 0 ? 'RD\$ $entero' : 'RD\$ $entero.${partes[1]}';
 }

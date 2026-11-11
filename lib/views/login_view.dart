@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/logo_splitpay.dart';
 
 class VistaInicioSesion extends StatefulWidget {
   const VistaInicioSesion({super.key});
@@ -57,20 +58,8 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Logo
-                    Center(
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: TemaAplicacion.colorPrimario,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.shield_rounded,
-                          size: 36,
-                          color: Colors.white,
-                        ),
-                      ),
+                    const Center(
+                      child: LogoSplitPay(tamano: 64),
                     ),
                     const SizedBox(height: 24),
 
