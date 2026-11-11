@@ -25,120 +25,152 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
     final restante = _controladorPagos.calcularRestante(_saldoAUtilizar);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Confirmar Pago')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
+      body: SafeArea(
+        child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               children: [
-                Card(
-                  elevation: 0,
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'Total a Pagar',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'RD\$ ${_controladorPagos.deudaTotal.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            color: TemaAplicacion.colorTextoPrimario,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text('Cuenta: Cena en Bella Vista (Carlos H.)'),
-                      ],
+                // ── Encabezado ──
+                Row(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: TemaAplicacion.colorSuperficie,
+                        borderRadius: TemaAplicacion.bordeRedondeado,
+                        border: Border.all(color: TemaAplicacion.colorBorde),
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.arrow_back,
+                            color: TemaAplicacion.colorTextoPrimario),
+                        onPressed: () => Navigator.pop(contexto),
+                      ),
                     ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Text(
+                        'Confirmar Pago',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: TemaAplicacion.colorTextoPrimario,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // ── Tarjeta total a pagar ──
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: TemaAplicacion.colorSuperficie,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: TemaAplicacion.colorBorde),
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Total a Pagar',
+                        style: TextStyle(
+                            color: TemaAplicacion.colorTextoSecundario),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'RD\$ ${_controladorPagos.deudaTotal.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: TemaAplicacion.colorTextoPrimario,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Cuenta: Cena en Bella Vista (Carlos H.)',
+                        style: TextStyle(
+                            color: TemaAplicacion.colorTextoSecundario),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),
+
                 Text(
                   'Tu Saldo Disponible: RD\$ ${_controladorPagos.saldoDisponible.toStringAsFixed(2)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: TemaAplicacion.colorTextoPrimario,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                Card(
-                  elevation: 0,
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+
+                // ── Slider de saldo ──
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: TemaAplicacion.colorSuperficie,
+                    borderRadius: TemaAplicacion.bordeRedondeado,
+                    border: Border.all(color: TemaAplicacion.colorBorde),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Usar de mi saldo: RD\$ ${_saldoAUtilizar.toInt()}'),
-                        Slider(
-                          value: _saldoAUtilizar,
-                          min: 0,
-                          max: _controladorPagos.saldoDisponible,
-                          divisions: 8,
-                          onChanged: (valor) {
-                            setState(() {
-                              _saldoAUtilizar = valor;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Usar de mi saldo: RD\$ ${_saldoAUtilizar.toInt()}',
+                        style: const TextStyle(
+                            color: TemaAplicacion.colorTextoPrimario),
+                      ),
+                      Slider(
+                        value: _saldoAUtilizar,
+                        min: 0,
+                        max: _controladorPagos.saldoDisponible,
+                        divisions: 8,
+                        activeColor: TemaAplicacion.colorPrimario,
+                        onChanged: (valor) =>
+                            setState(() => _saldoAUtilizar = valor),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  elevation: 0,
-                  color: const Color(0xFFDEEBFF),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+
+                // ── Restante ──
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: TemaAplicacion.colorAzulSuave,
+                    borderRadius: TemaAplicacion.bordeRedondeado,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Restante por Pago Simulado:',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Restante por Pago Simulado:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: TemaAplicacion.colorTextoPrimario,
                         ),
-                        Text(
-                          'RD\$ ${restante.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: TemaAplicacion.colorPrimario,
-                            fontSize: 16,
-                          ),
+                      ),
+                      Text(
+                        'RD\$ ${restante.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: TemaAplicacion.colorPrimario,
+                          fontSize: 16,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 32),
+
+                // ── Botón pagar ──
                 ElevatedButton(
-                  onPressed: () => _controladorPagos.ejecutarPagoSimulado(contexto),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: TemaAplicacion.colorPrimario,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Autorizar y Pagar',
-                    style: TextStyle(fontSize: 16),
-                  ),
+                  onPressed: () =>
+                      _controladorPagos.ejecutarPagoSimulado(contexto),
+                  child: const Text('Autorizar y Pagar'),
                 ),
               ],
             ),
