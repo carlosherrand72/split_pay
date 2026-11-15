@@ -48,15 +48,18 @@ class ControladorAutenticacion {
         // Guardar datos del usuario en Firestore
         await _servicio.guardarUsuarioEnFirestore(user.uid, nombre, correo);
 
+        // Enviar el enlace de verificación al correo
+        await _servicio.enviarCorreoVerificacion();
+
         // Guardar datos en SharedPreferences
-        await _servicio.guardarSesionActiva(true);
+        // (la sesión se marca activa solo cuando verifique el correo)
         await _servicio.guardarUltimoCorreo(correo);
         await _servicio.guardarNombreUsuario(nombre);
 
         if (contexto.mounted) {
           ScaffoldMessenger.of(contexto).showSnackBar(
             const SnackBar(
-              content: Text('¡Cuenta creada exitosamente!'),
+              content: Text('Cuenta creada. Revisa tu correo para verificarla'),
               backgroundColor: Colors.green,
             ),
           );
@@ -112,6 +115,15 @@ class ControladorAutenticacion {
       final user = await _servicio.iniciarSesionConCorreo(correo, contrasena);
 
       if (user != null) {
+        // Si el correo no está verificado, no entra al Dashboard
+        if (!user.emailVerified) {
+          await _servicio.enviarCorreoVerificacion();
+          if (contexto.mounted) {
+            Navigator.pushReplacementNamed(contexto, '/verificar-correo');
+          }
+          return;
+        }
+
         // Obtener nombre del usuario desde Firestore
         final datos = await _servicio.obtenerDatosUsuario(user.uid);
         final nombre = datos?['nombre'] ?? user.displayName ?? correo.split('@').first;
@@ -148,6 +160,9 @@ class ControladorAutenticacion {
           break;
         case 'invalid-credential':
           mensaje = 'Correo o contraseña incorrectos';
+          break;
+        case 'too-many-requests':
+          mensaje = 'Demasiados intentos. Espera unos minutos';
           break;
         default:
           mensaje = 'Error al iniciar sesión: ${e.message}';
@@ -222,9 +237,75 @@ class ControladorAutenticacion {
 
   // Verificar si hay sesión activa
   Future<bool> verificarSesion() async {
-    // Verificar tanto Firebase Auth como SharedPreferences
+    // Verificar Firebase Auth, correo verificado y SharedPreferences
     final firebaseUser = _servicio.obtenerUsuarioActual();
     final sesionLocal = await _servicio.haySesionActiva();
-    return firebaseUser != null && sesionLocal;
+    return firebaseUser != null && firebaseUser.emailVerified && sesionLocal;
+  }
+
+  // =============================================
+  // VERIFICACIÓN DE CORREO
+  // =============================================
+
+  // Correo del usuario actual (para mostrarlo en pantalla)
+  String correoActual() {
+    return _servicio.obtenerUsuarioActual()?.email ?? '';
+  }
+
+  // Reenviar el enlace de verificación
+  Future<void> reenviarVerificacion(BuildContext contexto) async {
+    try {
+      await _servicio.enviarCorreoVerificacion();
+      if (contexto.mounted) {
+        ScaffoldMessenger.of(contexto).showSnackBar(
+          const SnackBar(content: Text('Te enviamos un nuevo enlace')),
+        );
+      }
+    } on FirebaseAuthException {
+      if (contexto.mounted) {
+        ScaffoldMessenger.of(contexto).showSnackBar(
+          const SnackBar(
+            content: Text('Espera unos minutos antes de pedir otro enlace'),
+          ),
+        );
+      }
+    }
+  }
+
+  // Revisar si ya verificó; si sí, abrir sesión y entrar al Dashboard
+  Future<void> comprobarVerificacion(BuildContext contexto) async {
+    final verificado = await _servicio.correoVerificado();
+
+    if (!verificado) {
+      if (contexto.mounted) {
+        ScaffoldMessenger.of(contexto).showSnackBar(
+          const SnackBar(
+            content: Text('Aún no has verificado tu correo'),
+          ),
+        );
+      }
+      return;
+    }
+
+    final user = _servicio.obtenerUsuarioActual()!;
+    final datos = await _servicio.obtenerDatosUsuario(user.uid);
+    final nombre = datos?['nombre'] ?? user.displayName ?? 'Usuario';
+
+    await _servicio.guardarSesionActiva(true);
+    await _servicio.guardarUltimoCorreo(user.email ?? '');
+    await _servicio.guardarNombreUsuario(nombre);
+
+    if (contexto.mounted) {
+      Navigator.pushReplacementNamed(contexto, '/dashboard');
+    }
+  }
+
+  // Salir de la pantalla de verificación (cerrar sesión sin preguntar)
+  Future<void> salirDeVerificacion(BuildContext contexto) async {
+    await _servicio.cerrarSesionAuth();
+    await _servicio.limpiarDatosLocales();
+    if (contexto.mounted) {
+      Navigator.pushReplacementNamed(contexto, '/login');
+    }
   }
 }
