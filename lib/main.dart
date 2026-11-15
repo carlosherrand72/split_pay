@@ -11,6 +11,7 @@ import 'views/create_bill_view.dart';
 import 'views/qr_carousel_view.dart';
 import 'views/pay_bill_view.dart';
 import 'views/history_view.dart';
+import 'views/verify_email_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +40,7 @@ class AplicacionSplitPay extends StatelessWidget {
         '/qr-carousel': (contexto) => const VistaCarruselQr(),
         '/pay-bill': (contexto) => const VistaPagarCuenta(),
         '/history': (contexto) => const VistaHistorial(),
+        '/verificar-correo': (contexto) => const VistaVerificarCorreo(),
       },
     );
   }

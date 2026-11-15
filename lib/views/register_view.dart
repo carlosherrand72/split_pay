@@ -42,8 +42,8 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
       if (mounted) {
         setState(() => _cargando = false);
         if (exito) {
-          // Registro exitoso → ir al dashboard
-          Navigator.pushReplacementNamed(context, '/dashboard');
+          // Registro exitoso → verificar el correo antes de entrar
+          Navigator.pushReplacementNamed(context, '/verificar-correo');
         }
       }
     }

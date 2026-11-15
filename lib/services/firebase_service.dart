@@ -30,6 +30,18 @@ class ServicioFirebase {
     return credencial.user;
   }
 
+  // Enviar el enlace de verificación al correo del usuario actual
+  Future<void> enviarCorreoVerificacion() async {
+    await _auth.setLanguageCode('es'); // correo en español
+    await _auth.currentUser?.sendEmailVerification();
+  }
+
+  // Recargar el usuario desde Firebase y devolver si ya verificó su correo
+  Future<bool> correoVerificado() async {
+    await _auth.currentUser?.reload();
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
   // Cerrar sesión de Firebase Auth
   Future<void> cerrarSesionAuth() async {
     await _auth.signOut();
