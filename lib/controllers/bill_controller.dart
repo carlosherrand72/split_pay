@@ -30,6 +30,11 @@ class ControladorCuentas {
     return _servicio.obtenerCuentaPorId(id);
   }
 
+  // LEER - Escuchar una cuenta en tiempo real
+  Stream<ModeloCuenta?> escucharCuenta(String id) {
+    return _servicio.escucharCuenta(id);
+  }
+
   // ACTUALIZAR - Modificar cuenta
   Future<void> actualizarCuenta(String id, ModeloCuenta cuenta) {
     return _servicio.actualizarCuenta(id, cuenta);
