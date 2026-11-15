@@ -83,6 +83,10 @@ class ServicioFirebase {
     }
     final datos = cuenta.toMap();
     datos['creadorUid'] = uid;
+    // Guardamos el nombre de quien cobra para mostrarlo a quien paga
+    datos['creadorNombre'] = await obtenerNombreUsuario() ??
+        _auth.currentUser?.displayName ??
+        'Usuario';
     final docRef = await _firestore.collection('cuentas').add(datos);
     return docRef.id;
   }
@@ -116,11 +120,73 @@ class ServicioFirebase {
     return null;
   }
 
+  // LEER - Escuchar una sola cuenta en tiempo real (carrusel de QR)
+  Stream<ModeloCuenta?> escucharCuenta(String id) {
+    return _firestore.collection('cuentas').doc(id).snapshots().map(
+        (doc) => doc.exists ? ModeloCuenta.fromFirestore(doc) : null);
+  }
+
   // ACTUALIZAR - Modificar una cuenta existente
   Future<void> actualizarCuenta(String id, ModeloCuenta cuenta) async {
     // El dueño de la cuenta nunca cambia al editarla
     final datos = cuenta.toMap()..remove('creadorUid');
     await _firestore.collection('cuentas').doc(id).update(datos);
+  }
+
+  // SALDO SIMULADO - escuchar el saldo del usuario en tiempo real
+  Stream<double> escucharSaldo() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return Stream.value(0);
+    return _firestore.collection('usuarios').doc(uid).snapshots().map(
+        (doc) => (doc.data()?['saldoSimulado'] ?? 5450.0).toDouble());
+  }
+
+  // PAGAR - Marca la parte como pagada y mueve el saldo, todo junto.
+  // Una transacción hace que o se hagan todos los cambios o ninguno.
+  Future<void> pagarDeudor(String cuentaId, String deudorId) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw Exception('sin-sesion');
+
+    final cuentaRef = _firestore.collection('cuentas').doc(cuentaId);
+    final pagadorRef = _firestore.collection('usuarios').doc(uid);
+
+    await _firestore.runTransaction((tx) async {
+      // 1. Leer la cuenta y comprobar que se puede pagar
+      final cuentaDoc = await tx.get(cuentaRef);
+      if (!cuentaDoc.exists) throw Exception('cuenta-no-existe');
+      final cuenta = ModeloCuenta.fromFirestore(cuentaDoc);
+
+      final indice =
+          cuenta.deudores.indexWhere((d) => d.identificador == deudorId);
+      if (indice == -1) throw Exception('cuenta-no-existe');
+      final deudor = cuenta.deudores[indice];
+      if (deudor.estado == 'Pagado') throw Exception('ya-pagado');
+
+      // 2. Comprobar que el saldo alcanza
+      final pagadorDoc = await tx.get(pagadorRef);
+      final saldo =
+          (pagadorDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
+      if (saldo < deudor.monto) throw Exception('saldo-insuficiente');
+
+      // 3. Marcar la parte como pagada
+      deudor.estado = 'Pagado';
+      tx.update(cuentaRef, {
+        'deudores': cuenta.deudores.map((d) => d.toMap()).toList(),
+      });
+
+      // 4. Mover el dinero simulado: baja el que paga, sube el que cobra
+      //    (si quien paga es el mismo que cobra, el saldo no cambia)
+      if (cuenta.creadorUid != uid) {
+        tx.set(pagadorRef, {'saldoSimulado': saldo - deudor.monto},
+            SetOptions(merge: true));
+        if (cuenta.creadorUid.isNotEmpty) {
+          tx.update(
+            _firestore.collection('usuarios').doc(cuenta.creadorUid),
+            {'saldoSimulado': FieldValue.increment(deudor.monto)},
+          );
+        }
+      }
+    });
   }
 
   // ACTUALIZAR - Marcar deudor como pagado

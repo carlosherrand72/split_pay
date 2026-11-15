@@ -317,18 +317,24 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'RD\$ 5,450.00',
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        color: Colors.white,
-                      ),
-                    ),
+                  StreamBuilder<double>(
+                    stream: _servicio.escucharSaldo(),
+                    builder: (contexto, snapshot) {
+                      final saldo = snapshot.data;
+                      return FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          saldo == null ? 'RD\$ ...' : formatearMonto(saldo),
+                          style: const TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 18),
                   Row(
@@ -348,7 +354,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () =>
-                              Navigator.pushNamed(contexto, '/pay-bill'),
+                              Navigator.pushNamed(contexto, '/scan'),
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 48),
                             foregroundColor: Colors.white,

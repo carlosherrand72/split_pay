@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Cámara para escanear los códigos QR de pago -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <application
         android:label="SplitPay"
         android:name="${applicationName}"
