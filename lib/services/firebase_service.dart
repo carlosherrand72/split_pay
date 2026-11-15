@@ -63,21 +63,36 @@ class ServicioFirebase {
   // CRUD DE CUENTAS (Firestore)
   // =============================================
 
-  // CREAR - Guardar una nueva cuenta
+  // CREAR - Guardar una nueva cuenta, marcada con el uid de su dueño
   Future<String> crearCuenta(ModeloCuenta cuenta) async {
-    final docRef = await _firestore.collection('cuentas').add(cuenta.toMap());
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) {
+      throw Exception('Debes iniciar sesión para crear una cuenta');
+    }
+    final datos = cuenta.toMap();
+    datos['creadorUid'] = uid;
+    final docRef = await _firestore.collection('cuentas').add(datos);
     return docRef.id;
   }
 
-  // LEER - Obtener todas las cuentas (stream en tiempo real)
+  // LEER - Solo las cuentas del usuario que inició sesión (tiempo real)
   Stream<List<ModeloCuenta>> obtenerCuentas() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return Stream.value([]);
+
     return _firestore
         .collection('cuentas')
-        .orderBy('fechaCreacion', descending: true)
+        .where('creadorUid', isEqualTo: uid)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => ModeloCuenta.fromFirestore(doc))
-            .toList());
+        .map((snapshot) {
+      final cuentas = snapshot.docs
+          .map((doc) => ModeloCuenta.fromFirestore(doc))
+          .toList();
+      // Ordenamos aquí (más recientes primero) para no depender
+      // de un índice compuesto en Firestore.
+      cuentas.sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
+      return cuentas;
+    });
   }
 
   // LEER - Obtener una cuenta por ID
@@ -91,7 +106,9 @@ class ServicioFirebase {
 
   // ACTUALIZAR - Modificar una cuenta existente
   Future<void> actualizarCuenta(String id, ModeloCuenta cuenta) async {
-    await _firestore.collection('cuentas').doc(id).update(cuenta.toMap());
+    // El dueño de la cuenta nunca cambia al editarla
+    final datos = cuenta.toMap()..remove('creadorUid');
+    await _firestore.collection('cuentas').doc(id).update(datos);
   }
 
   // ACTUALIZAR - Marcar deudor como pagado

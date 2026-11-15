@@ -7,12 +7,14 @@ class ModeloCuenta {
   final double montoTotal;
   final List<ModeloDeudor> deudores;
   final DateTime fechaCreacion;
+  final String creadorUid; // uid del usuario que creó la cuenta (su dueño)
 
   ModeloCuenta({
     required this.identificador,
     required this.titulo,
     required this.montoTotal,
     required this.deudores,
+    this.creadorUid = '',
     DateTime? fechaCreacion,
   }) : fechaCreacion = fechaCreacion ?? DateTime.now();
 
@@ -23,6 +25,7 @@ class ModeloCuenta {
       'montoTotal': montoTotal,
       'deudores': deudores.map((d) => d.toMap()).toList(),
       'fechaCreacion': Timestamp.fromDate(fechaCreacion),
+      'creadorUid': creadorUid,
     };
   }
 
@@ -36,6 +39,7 @@ class ModeloCuenta {
       deudores: (datos['deudores'] as List<dynamic>? ?? [])
           .map((d) => ModeloDeudor.fromMap(d as Map<String, dynamic>))
           .toList(),
+      creadorUid: datos['creadorUid'] ?? '',
       fechaCreacion: (datos['fechaCreacion'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
