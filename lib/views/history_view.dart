@@ -36,17 +36,22 @@ class VistaHistorial extends StatelessWidget {
           }
 
           final cuentas = snapshot.data ?? [];
+          final esModoOscuro =
+              Theme.of(contexto).brightness == Brightness.dark;
 
           if (cuentas.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.history, size: 64, color: Colors.grey),
+                  Icon(Icons.history,
+                      size: 64, color: TemaAplicacion.colorTextoSecundario),
                   SizedBox(height: 16),
                   Text(
                     'No hay registros aún',
-                    style: TextStyle(fontSize: 18, color: Colors.grey),
+                    style: TextStyle(
+                        fontSize: 18,
+                        color: TemaAplicacion.colorTextoSecundario),
                   ),
                 ],
               ),
@@ -61,7 +66,9 @@ class VistaHistorial extends StatelessWidget {
                 // Resumen general
                 Card(
                   elevation: 0,
-                  color: const Color(0xFFDEEBFF),
+                  color: esModoOscuro
+                      ? const Color(0xFF263B59)
+                      : const Color(0xFFDEEBFF),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -71,16 +78,19 @@ class VistaHistorial extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _construirEstadistica(
+                          contexto,
                           'Total Cuentas',
                           '${cuentas.length}',
                           Icons.receipt_long,
                         ),
                         _construirEstadistica(
+                          contexto,
                           'Monto Total',
                           'RD\$ ${cuentas.fold<double>(0, (s, c) => s + c.montoTotal).toStringAsFixed(0)}',
                           Icons.attach_money,
                         ),
                         _construirEstadistica(
+                          contexto,
                           'Participantes',
                           '${cuentas.fold<int>(0, (s, c) => s + c.deudores.length)}',
                           Icons.people,
@@ -92,7 +102,7 @@ class VistaHistorial extends StatelessWidget {
                 const SizedBox(height: 20),
 
                 // Tabla de datos almacenados
-                const Text(
+                Text(
                   'Detalle de Registros',
                   style: TextStyle(
                     fontSize: 18,
@@ -162,8 +172,12 @@ class VistaHistorial extends StatelessWidget {
                               '$pagados/${cuenta.deudores.length}',
                               style: TextStyle(
                                 color: pagados == cuenta.deudores.length
-                                    ? Colors.green
-                                    : Colors.orange,
+                                    ? esModoOscuro
+                                        ? const Color(0xFF86EFAC)
+                                        : Colors.green
+                                    : esModoOscuro
+                                        ? const Color(0xFFFCD34D)
+                                        : Colors.orange,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -187,7 +201,7 @@ class VistaHistorial extends StatelessWidget {
                 const SizedBox(height: 20),
 
                 // Lista expandible con detalles de deudores
-                const Text(
+                Text(
                   'Detalles por Cuenta',
                   style: TextStyle(
                     fontSize: 18,
@@ -204,8 +218,8 @@ class VistaHistorial extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: ExpansionTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFDEEBFF),
+                        leading: CircleAvatar(
+                          backgroundColor: TemaAplicacion.colorAzulSuave,
                           child: Icon(Icons.restaurant,
                               color: TemaAplicacion.colorPrimario),
                         ),
@@ -229,13 +243,21 @@ class VistaHistorial extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: deudor.estado == 'Pagado'
-                                      ? Colors.green.shade800
-                                      : Colors.orange.shade800,
+                                      ? esModoOscuro
+                                          ? const Color(0xFF86EFAC)
+                                          : Colors.green.shade800
+                                      : esModoOscuro
+                                          ? const Color(0xFFFCD34D)
+                                          : Colors.orange.shade800,
                                 ),
                               ),
-                              backgroundColor: deudor.estado == 'Pagado'
-                                  ? Colors.green.shade100
-                                  : Colors.orange.shade100,
+                              backgroundColor: esModoOscuro
+                                  ? deudor.estado == 'Pagado'
+                                      ? const Color(0xFF064E3B)
+                                      : const Color(0xFF451A03)
+                                  : deudor.estado == 'Pagado'
+                                      ? Colors.green.shade100
+                                      : Colors.orange.shade100,
                             ),
                           );
                         }).toList(),
@@ -249,10 +271,20 @@ class VistaHistorial extends StatelessWidget {
     );
   }
 
-  Widget _construirEstadistica(String etiqueta, String valor, IconData icono) {
+  Widget _construirEstadistica(
+    BuildContext contexto,
+    String etiqueta,
+    String valor,
+    IconData icono,
+  ) {
     return Column(
       children: [
-        Icon(icono, color: TemaAplicacion.colorPrimario),
+        Icon(
+          icono,
+          color: Theme.of(contexto).brightness == Brightness.dark
+              ? const Color(0xFF93C5FD)
+              : TemaAplicacion.colorPrimario,
+        ),
         const SizedBox(height: 4),
         Text(
           valor,
@@ -263,7 +295,10 @@ class VistaHistorial extends StatelessWidget {
         ),
         Text(
           etiqueta,
-          style: const TextStyle(fontSize: 12, color: Colors.grey),
+          style: TextStyle(
+            fontSize: 12,
+            color: TemaAplicacion.colorTextoSecundario,
+          ),
         ),
       ],
     );

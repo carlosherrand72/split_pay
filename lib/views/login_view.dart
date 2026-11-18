@@ -4,6 +4,12 @@ import '../config/app_theme.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/logo_splitpay.dart';
 
+const _colorFondoInicioSesion = Color(0xFFF3F6FA);
+const _colorSuperficieInicioSesion = Colors.white;
+const _colorTextoInicioSesion = Color(0xFF101B35);
+const _colorTextoSecundarioInicioSesion = Color(0xFF5B6B85);
+const _colorBordeInicioSesion = Color(0xFFE2E8F0);
+
 class VistaInicioSesion extends StatefulWidget {
   const VistaInicioSesion({super.key});
 
@@ -17,6 +23,7 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
   final _controladorContrasena = TextEditingController();
   final _controladorAuth = ControladorAutenticacion();
   bool _cargando = false;
+  bool _mostrarContrasena = false;
 
   @override
   void dispose() {
@@ -44,7 +51,7 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
   @override
   Widget build(BuildContext contexto) {
     return Scaffold(
-      backgroundColor: TemaAplicacion.colorFondo,
+      backgroundColor: _colorFondoInicioSesion,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -64,33 +71,33 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     const SizedBox(height: 24),
 
                     // Título
-                    const Text(
+                    Text(
                       'Bienvenido a SplitPay',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: TemaAplicacion.colorTextoPrimario,
+                        color: _colorTextoInicioSesion,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Inicia sesión para dividir tus cuentas',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
-                        color: TemaAplicacion.colorTextoSecundario,
+                        color: _colorTextoSecundarioInicioSesion,
                       ),
                     ),
                     const SizedBox(height: 32),
 
                     // Label correo
-                    const Text(
+                    Text(
                       'Correo electrónico',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: TemaAplicacion.colorTextoPrimario,
+                        color: _colorTextoInicioSesion,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -98,51 +105,73 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                       controller: _controladorCorreo,
                       keyboardType: TextInputType.emailAddress,
                       validator: _controladorAuth.validarCorreo,
+                      style: const TextStyle(color: _colorTextoInicioSesion),
                       decoration: InputDecoration(
                         hintText: 'correo@ejemplo.com',
+                        hintStyle: const TextStyle(
+                            color: _colorTextoSecundarioInicioSesion),
+                        prefixIconColor: _colorTextoSecundarioInicioSesion,
                         prefixIcon: const Icon(Icons.email_outlined, size: 20),
                         border: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: const BorderSide(color: TemaAplicacion.colorBorde),
+                          borderSide: BorderSide(color: _colorBordeInicioSesion),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: const BorderSide(color: TemaAplicacion.colorBorde),
+                          borderSide: BorderSide(color: _colorBordeInicioSesion),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: _colorSuperficieInicioSesion,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                       ),
                     ),
                     const SizedBox(height: 16),
 
                     // Label contraseña
-                    const Text(
+                    Text(
                       'Contraseña',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: TemaAplicacion.colorTextoPrimario,
+                        color: _colorTextoInicioSesion,
                       ),
                     ),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _controladorContrasena,
-                      obscureText: true,
+                      obscureText: !_mostrarContrasena,
                       validator: _controladorAuth.validarContrasena,
+                      style: const TextStyle(color: _colorTextoInicioSesion),
                       decoration: InputDecoration(
                         hintText: '••••••••',
+                        hintStyle: const TextStyle(
+                            color: _colorTextoSecundarioInicioSesion),
+                        prefixIconColor: _colorTextoSecundarioInicioSesion,
                         prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                        suffixIcon: IconButton(
+                          tooltip: _mostrarContrasena
+                              ? 'Ocultar contraseña'
+                              : 'Mostrar contraseña',
+                          icon: Icon(
+                            _mostrarContrasena
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: _colorTextoSecundarioInicioSesion,
+                          ),
+                          onPressed: () => setState(
+                            () => _mostrarContrasena = !_mostrarContrasena,
+                          ),
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: const BorderSide(color: TemaAplicacion.colorBorde),
+                          borderSide: BorderSide(color: _colorBordeInicioSesion),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: const BorderSide(color: TemaAplicacion.colorBorde),
+                          borderSide: BorderSide(color: _colorBordeInicioSesion),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: _colorSuperficieInicioSesion,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                       ),
                     ),
@@ -172,7 +201,7 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                           minimumSize: const Size(0, 0),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text(
+                        child: Text(
                           '¿Olvidaste tu contraseña?',
                           style: TextStyle(
                             fontSize: 13,
@@ -213,17 +242,21 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     const SizedBox(height: 20),
 
                     // Separador "o"
-                    const Row(
+                    Row(
                       children: [
-                        Expanded(child: Divider(color: TemaAplicacion.colorBorde)),
+                        Expanded(
+                            child: Divider(color: _colorBordeInicioSesion)),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
                             'o',
-                            style: TextStyle(color: TemaAplicacion.colorTextoSecundario, fontSize: 13),
+                            style: TextStyle(
+                                color: _colorTextoSecundarioInicioSesion,
+                                fontSize: 13),
                           ),
                         ),
-                        Expanded(child: Divider(color: TemaAplicacion.colorBorde)),
+                        Expanded(
+                            child: Divider(color: _colorBordeInicioSesion)),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -237,8 +270,9 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                         shape: RoundedRectangleBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
                         ),
-                        side: const BorderSide(color: TemaAplicacion.colorBorde, width: 1.5),
-                        backgroundColor: Colors.white,
+                        foregroundColor: _colorTextoInicioSesion,
+                        side: BorderSide(color: _colorBordeInicioSesion, width: 1.5),
+                        backgroundColor: _colorSuperficieInicioSesion,
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -251,12 +285,12 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                                 const Icon(Icons.g_mobiledata, size: 24, color: Colors.red),
                           ),
                           const SizedBox(width: 10),
-                          const Text(
+                          Text(
                             'Continuar con Google',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: TemaAplicacion.colorTextoPrimario,
+                              color: _colorTextoInicioSesion,
                             ),
                           ),
                         ],
@@ -268,10 +302,10 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           '¿No tienes cuenta? ',
                           style: TextStyle(
-                            color: TemaAplicacion.colorTextoSecundario,
+                            color: _colorTextoSecundarioInicioSesion,
                             fontSize: 14,
                           ),
                         ),

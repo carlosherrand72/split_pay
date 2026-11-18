@@ -91,7 +91,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                         border: Border.all(color: TemaAplicacion.colorBorde),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.arrow_back,
+                        icon: Icon(Icons.arrow_back,
                             color: TemaAplicacion.colorTextoPrimario),
                         onPressed: () => Navigator.pop(contexto),
                       ),
@@ -100,7 +100,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                     Expanded(
                       child: Text(
                         titulo,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: TemaAplicacion.colorTextoPrimario,
@@ -119,7 +119,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                         : 'Desliza y muestra a cada persona su QR · '
                             '$pagados de ${deudores.length} pagado',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: TemaAplicacion.colorTextoSecundario,
                         fontSize: 14),
                   ),
@@ -141,7 +141,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
 
                 // ── Resumen en vivo ──
                 if (deudores.isNotEmpty) ...[
-                  const Text(
+                  Text(
                     'Resumen de la Cuenta en Vivo',
                     style: TextStyle(
                       fontSize: 16,
@@ -187,16 +187,16 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
         backgroundColor: Colors.white,
         eyeStyle: const QrEyeStyle(
           eyeShape: QrEyeShape.square,
-          color: TemaAplicacion.colorTextoPrimario,
+          color: Color(0xFF101B35),
         ),
         dataModuleStyle: const QrDataModuleStyle(
           dataModuleShape: QrDataModuleShape.square,
-          color: TemaAplicacion.colorTextoPrimario,
+          color: Color(0xFF101B35),
         ),
       );
     } else {
       // Datos de ejemplo: no hay cuenta real que codificar
-      centro = const Icon(Icons.qr_code_2_rounded,
+      centro = Icon(Icons.qr_code_2_rounded,
           size: 180, color: TemaAplicacion.colorBorde);
     }
 
@@ -213,7 +213,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
         children: [
           Text(
             deudor.nombre,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
               color: TemaAplicacion.colorTextoPrimario,
@@ -222,7 +222,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
           const SizedBox(height: 4),
           Text(
             'RD\$ ${deudor.monto.toStringAsFixed(2)}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
               color: TemaAplicacion.colorPrimario,
@@ -238,7 +238,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
             SelectableText(
               codigo,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 10, color: TemaAplicacion.colorTextoSecundario),
             ),
           ],
@@ -263,7 +263,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
             backgroundColor: TemaAplicacion.colorAzulSuave,
             child: Text(
               deudor.nombre.isNotEmpty ? deudor.nombre[0] : '?',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: TemaAplicacion.colorPrimario,
               ),
@@ -276,14 +276,14 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
               children: [
                 Text(
                   deudor.nombre,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: TemaAplicacion.colorTextoPrimario,
                   ),
                 ),
                 Text(
                   'RD\$ ${deudor.monto.toStringAsFixed(2)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: TemaAplicacion.colorTextoSecundario,
                   ),

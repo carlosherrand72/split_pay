@@ -52,13 +52,13 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
                         border: Border.all(color: TemaAplicacion.colorBorde),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.arrow_back,
+                        icon: Icon(Icons.arrow_back,
                             color: TemaAplicacion.colorTextoPrimario),
                         onPressed: () => Navigator.pop(contexto),
                       ),
                     ),
                     const SizedBox(width: 14),
-                    const Text(
+                    Text(
                       'Confirmar Pago',
                       style: TextStyle(
                         fontSize: 20,
@@ -137,7 +137,7 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
               Text(
                 cuenta.titulo,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: TemaAplicacion.colorTextoPrimario,
@@ -146,18 +146,18 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
               const SizedBox(height: 4),
               Text(
                 'Cobra: $cobrador',
-                style: const TextStyle(
+                style: TextStyle(
                     color: TemaAplicacion.colorTextoSecundario),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Tu parte',
                 style: TextStyle(color: TemaAplicacion.colorTextoSecundario),
               ),
               const SizedBox(height: 4),
               Text(
                 'RD\$ ${deudor.monto.toStringAsFixed(2)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                   color: TemaAplicacion.colorTextoPrimario,
@@ -178,7 +178,7 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
           child: Text(
             'Pagas como: ${deudor.nombre}',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               color: TemaAplicacion.colorTextoPrimario,
             ),
@@ -199,7 +199,7 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Tu saldo disponible',
                 style: TextStyle(color: TemaAplicacion.colorTextoSecundario),
               ),
@@ -256,7 +256,7 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
           Text(
             texto,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: TemaAplicacion.colorTextoSecundario),
+            style: TextStyle(color: TemaAplicacion.colorTextoSecundario),
           ),
           if (boton != null) ...[const SizedBox(height: 20), boton],
         ],

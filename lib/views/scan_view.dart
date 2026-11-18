@@ -101,13 +101,13 @@ class _EstadoVistaEscanear extends State<VistaEscanear> {
                           border: Border.all(color: TemaAplicacion.colorBorde),
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.arrow_back,
+                          icon: Icon(Icons.arrow_back,
                               color: TemaAplicacion.colorTextoPrimario),
                           onPressed: () => Navigator.pop(contexto),
                         ),
                       ),
                       const SizedBox(width: 14),
-                      const Text(
+                      Text(
                         'Escanear QR',
                         style: TextStyle(
                           fontSize: 20,
@@ -118,7 +118,7 @@ class _EstadoVistaEscanear extends State<VistaEscanear> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Apunta la cámara al QR que te muestra quien cobra',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: TemaAplicacion.colorTextoSecundario),

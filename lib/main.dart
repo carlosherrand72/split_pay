@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import 'firebase_options.dart';
 
 import 'config/app_theme.dart';
@@ -16,9 +17,8 @@ import 'views/scan_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await TemaAplicacion.cargarModo();
   runApp(const AplicacionSplitPay());
 }
 
@@ -27,23 +27,36 @@ class AplicacionSplitPay extends StatelessWidget {
 
   @override
   Widget build(BuildContext contexto) {
-    return MaterialApp(
-      title: 'SplitPay',
-      debugShowCheckedModeBanner: false,
-      theme: TemaAplicacion.temaClaro,
-      initialRoute: '/inicio',
-      routes: {
-        '/inicio': (contexto) => const VistaInicio(),
-        '/login': (contexto) => const VistaInicioSesion(),
-        '/register': (contexto) => const VistaRegistro(),
-        '/dashboard': (contexto) => const VistaPanel(),
-        '/create-bill': (contexto) => const VistaCrearCuenta(),
-        '/qr-carousel': (contexto) => const VistaCarruselQr(),
-        '/pay-bill': (contexto) => const VistaPagarCuenta(),
-        '/history': (contexto) => const VistaHistorial(),
-        '/verificar-correo': (contexto) => const VistaVerificarCorreo(),
-        '/scan': (contexto) => const VistaEscanear(),
-      },
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: TemaAplicacion.modo,
+      builder: (contexto, modo, _) => MaterialApp(
+        title: 'SplitPay',
+        debugShowCheckedModeBanner: false,
+        theme: TemaAplicacion.temaClaro,
+        darkTheme: TemaAplicacion.temaOscuro,
+        themeMode: modo,
+        initialRoute: '/inicio',
+        routes: {
+          '/inicio': (contexto) => _pagina(() => const VistaInicio()),
+          '/login': (contexto) => _pagina(() => const VistaInicioSesion()),
+          '/register': (contexto) => _pagina(() => const VistaRegistro()),
+          '/dashboard': (contexto) => _pagina(() => const VistaPanel()),
+          '/create-bill': (contexto) => _pagina(() => const VistaCrearCuenta()),
+          '/qr-carousel': (contexto) => _pagina(() => const VistaCarruselQr()),
+          '/pay-bill': (contexto) => _pagina(() => const VistaPagarCuenta()),
+          '/history': (contexto) => _pagina(() => const VistaHistorial()),
+          '/verificar-correo': (contexto) =>
+              _pagina(() => const VistaVerificarCorreo()),
+          '/scan': (contexto) => _pagina(() => const VistaEscanear()),
+        },
+      ),
+    );
+  }
+
+  Widget _pagina(Widget Function() construir) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: TemaAplicacion.modo,
+      builder: (contexto, modo, _) => construir(),
     );
   }
 }

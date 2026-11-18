@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/boton_tema.dart';
 
 class VistaRegistro extends StatefulWidget {
   const VistaRegistro({super.key});
@@ -18,6 +19,8 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
   final _controladorConfirmar = TextEditingController();
   final _controladorAuth = ControladorAutenticacion();
   bool _cargando = false;
+  bool _mostrarContrasena = false;
+  bool _mostrarConfirmarContrasena = false;
 
   @override
   void dispose() {
@@ -77,6 +80,7 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: TemaAplicacion.colorTextoPrimario,
+        actions: const [BotonTema()],
       ),
       body: SafeArea(
         child: Center(
@@ -97,7 +101,7 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                     color: TemaAplicacion.colorPrimario,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Únete a SplitPay',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -106,10 +110,13 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                       color: TemaAplicacion.colorTextoPrimario,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Crea tu cuenta para comenzar a dividir cuentas',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: TemaAplicacion.colorTextoSecundario,
+                    ),
                   ),
                   const SizedBox(height: 32),
 
@@ -126,7 +133,7 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: TemaAplicacion.colorSuperficie,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -143,7 +150,7 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: TemaAplicacion.colorSuperficie,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -151,16 +158,29 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   // Campo de contraseña
                   TextFormField(
                     controller: _controladorContrasena,
-                    obscureText: true,
+                    obscureText: !_mostrarContrasena,
                     validator: _controladorAuth.validarContrasena,
                     decoration: InputDecoration(
                       labelText: 'Contraseña',
                       prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        tooltip: _mostrarContrasena
+                            ? 'Ocultar contraseña'
+                            : 'Mostrar contraseña',
+                        icon: Icon(
+                          _mostrarContrasena
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: () => setState(
+                          () => _mostrarContrasena = !_mostrarContrasena,
+                        ),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: TemaAplicacion.colorSuperficie,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -168,16 +188,30 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   // Confirmar contraseña
                   TextFormField(
                     controller: _controladorConfirmar,
-                    obscureText: true,
+                    obscureText: !_mostrarConfirmarContrasena,
                     validator: _validarConfirmarContrasena,
                     decoration: InputDecoration(
                       labelText: 'Confirmar contraseña',
                       prefixIcon: const Icon(Icons.lock_rounded),
+                      suffixIcon: IconButton(
+                        tooltip: _mostrarConfirmarContrasena
+                            ? 'Ocultar contraseña'
+                            : 'Mostrar contraseña',
+                        icon: Icon(
+                          _mostrarConfirmarContrasena
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: () => setState(
+                          () => _mostrarConfirmarContrasena =
+                              !_mostrarConfirmarContrasena,
+                        ),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: TemaAplicacion.colorSuperficie,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -213,9 +247,11 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text(
+                      Text(
                         '¿Ya tienes cuenta? ',
-                        style: TextStyle(color: Colors.grey),
+                        style: TextStyle(
+                          color: TemaAplicacion.colorTextoSecundario,
+                        ),
                       ),
                       GestureDetector(
                         onTap: () => Navigator.pop(contexto),

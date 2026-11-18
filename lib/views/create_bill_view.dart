@@ -206,13 +206,13 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                         border: Border.all(color: TemaAplicacion.colorBorde),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.arrow_back,
+                        icon: Icon(Icons.arrow_back,
                             color: TemaAplicacion.colorTextoPrimario),
                         onPressed: () => Navigator.pop(contexto),
                       ),
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Nueva Cuenta',
                         style: TextStyle(
@@ -255,7 +255,7 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                             _dividirEnPartesIguales
                                 ? 'Monto idéntico por persona'
                                 : 'Montos personalizados por persona',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: TemaAplicacion.colorTextoSecundario),
                           ),
                           value: _dividirEnPartesIguales,
@@ -293,7 +293,7 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                           ),
                         ),
                       ] else ...[
-                        const Text(
+                        Text(
                           'Deudores y Montos Exactos',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,

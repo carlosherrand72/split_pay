@@ -60,7 +60,7 @@ class _EstadoVistaVerificarCorreo extends State<VistaVerificarCorreo> {
                   ),
                   const SizedBox(height: 24),
 
-                  const Text(
+                  Text(
                     'Verifica tu correo',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -73,7 +73,7 @@ class _EstadoVistaVerificarCorreo extends State<VistaVerificarCorreo> {
                   Text(
                     'Te enviamos un enlace de verificación a\n$correo',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
                       color: TemaAplicacion.colorTextoSecundario,
@@ -153,7 +153,7 @@ class _Paso extends StatelessWidget {
           backgroundColor: TemaAplicacion.colorAzulSuave,
           child: Text(
             numero,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: TemaAplicacion.colorPrimario,
@@ -164,7 +164,7 @@ class _Paso extends StatelessWidget {
         Expanded(
           child: Text(
             texto,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               color: TemaAplicacion.colorTextoPrimario,
             ),

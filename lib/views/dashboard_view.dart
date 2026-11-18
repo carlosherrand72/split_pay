@@ -5,6 +5,7 @@ import '../controllers/auth_controller.dart';
 import '../controllers/bill_controller.dart';
 import '../models/bill_model.dart';
 import '../services/firebase_service.dart';
+import '../widgets/boton_tema.dart';
 import '../widgets/chip_estado.dart';
 
 /// Panel principal (mockup "03 · Dashboard").
@@ -96,12 +97,12 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                 // ── Título de sección ──
                 Row(
                   children: [
-                    const Text(
+                    Text(
                       'Cuentas recientes',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: TemaAplicacion.colorTextoPrimario,
+                        color: Theme.of(contexto).colorScheme.onSurface,
                       ),
                     ),
                     const Spacer(),
@@ -133,13 +134,14 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                             children: [
                               Icon(Icons.error_outline,
                                   size: 48,
-                                  color: TemaAplicacion.colorPendiente),
+                                  color: TemaAplicacion.colorPendienteTexto),
                               const SizedBox(height: 8),
                               Text(
                                 'Error al cargar cuentas:\n${snapshot.error}',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                    color: TemaAplicacion.colorPendiente),
+                                    color:
+                                        TemaAplicacion.colorPendienteTexto),
                               ),
                             ],
                           ),
@@ -147,7 +149,12 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                       );
                     }
 
-                    final cuentas = snapshot.data ?? [];
+                    final cuentas = (snapshot.data ?? [])
+                        .where(
+                          (cuenta) =>
+                              cuenta.deudores.any((d) => d.estado != 'Pagado'),
+                        )
+                        .toList();
 
                     if (cuentas.isEmpty) {
                       return Padding(
@@ -160,7 +167,8 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                                   color: TemaAplicacion.colorTextoSecundario),
                               const SizedBox(height: 8),
                               Text(
-                                'No hay cuentas aún.\nCrea tu primera cuenta.',
+                                'No hay cuentas pendientes de pago.\n'
+                                'Las cuentas pagadas están en el historial.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                     color: TemaAplicacion.colorTextoSecundario),
@@ -195,6 +203,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
 
   /// "Hola de nuevo, [nombre]" + botones de acción.
   Widget _buildEncabezado(BuildContext contexto) {
+    final colorTexto = Theme.of(contexto).colorScheme.onSurface;
     return Row(
       children: [
         CircleAvatar(
@@ -202,9 +211,9 @@ class _EstadoVistaPanel extends State<VistaPanel> {
           backgroundColor: TemaAplicacion.colorAzulSuave,
           child: Text(
             _nombreUsuario.isNotEmpty ? _nombreUsuario[0].toUpperCase() : 'U',
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: TemaAplicacion.colorPrimario,
+              color: TemaAplicacion.colorTextoPrimario,
             ),
           ),
         ),
@@ -213,23 +222,33 @@ class _EstadoVistaPanel extends State<VistaPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Hola de nuevo,',
                 style: TextStyle(
                     fontSize: 13,
-                    color: TemaAplicacion.colorTextoSecundario),
+                    fontWeight: FontWeight.w500,
+                    color: colorTexto),
               ),
               Text(
                 _nombreUsuario,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: TemaAplicacion.colorTextoPrimario,
+                  color: colorTexto,
                 ),
               ),
             ],
           ),
         ),
+        Container(
+          decoration: BoxDecoration(
+            color: TemaAplicacion.colorSuperficie,
+            borderRadius: TemaAplicacion.bordeRedondeado,
+            border: Border.all(color: TemaAplicacion.colorBorde),
+          ),
+          child: const BotonTema(),
+        ),
+        const SizedBox(width: 8),
         // Botón historial
         Container(
           decoration: BoxDecoration(
@@ -239,7 +258,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
           ),
           child: IconButton(
             tooltip: 'Historial',
-            icon: const Icon(Icons.history,
+            icon: Icon(Icons.history,
                 color: TemaAplicacion.colorTextoPrimario),
             onPressed: () => Navigator.pushNamed(contexto, '/history'),
           ),
@@ -254,7 +273,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
           ),
           child: IconButton(
             tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout,
+            icon: Icon(Icons.logout,
                 color: TemaAplicacion.colorTextoPrimario),
             onPressed: () => _controladorAuth.cerrarSesion(contexto),
           ),
@@ -381,6 +400,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
 
   /// Tarjeta de una cuenta con Dismissible para eliminar deslizando.
   Widget _buildTarjetaCuenta(BuildContext contexto, ModeloCuenta cuenta) {
+    final colorTexto = Theme.of(contexto).colorScheme.onSurface;
     final pagados =
         cuenta.deudores.where((d) => d.estado == 'Pagado').toList();
     final montoPagado =
@@ -408,91 +428,114 @@ class _EstadoVistaPanel extends State<VistaPanel> {
         color: TemaAplicacion.colorSuperficie,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: TemaAplicacion.colorBorde),
+          side: BorderSide(color: TemaAplicacion.colorBorde),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => Navigator.pushNamed(contexto, '/qr-carousel',
-              arguments: cuenta.identificador),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: () => Navigator.pushNamed(
+                contexto,
+                '/qr-carousel',
+                arguments: cuenta.identificador,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: TemaAplicacion.colorAzulSuave,
+                            borderRadius: TemaAplicacion.bordeRedondeado,
+                          ),
+                          child: const Icon(
+                            Icons.restaurant,
+                            color: TemaAplicacion.colorPrimario,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                cuenta.titulo,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: TemaAplicacion.colorTextoPrimario,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${formatearMonto(cuenta.montoTotal)} · ${cuenta.deudores.length} participantes',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: TemaAplicacion.colorTextoSecundario,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          color: TemaAplicacion.colorTextoSecundario,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Text(
+                          '${pagados.length} de ${cuenta.deudores.length} pagado',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: TemaAplicacion.colorTextoSecundario,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${formatearMonto(montoPagado, decimales: 0)} de ${formatearMonto(cuenta.montoTotal, decimales: 0)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: TemaAplicacion.colorTextoSecundario,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progreso,
+                        minHeight: 8,
+                        backgroundColor: TemaAplicacion.colorBorde,
+                        color: TemaAplicacion.colorPrimario,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 1, color: TemaAplicacion.colorBorde),
+            ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              title: Text(
+                'Deudores (${cuenta.deudores.length})',
+                style: TextStyle(
+                  color: colorTexto,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: TemaAplicacion.colorAzulSuave,
-                        borderRadius: TemaAplicacion.bordeRedondeado,
-                      ),
-                      child: const Icon(Icons.restaurant,
-                          color: TemaAplicacion.colorPrimario, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            cuenta.titulo,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: TemaAplicacion.colorTextoPrimario,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${formatearMonto(cuenta.montoTotal)} · ${cuenta.deudores.length} participantes',
-                            style: const TextStyle(
-                                fontSize: 13,
-                                color: TemaAplicacion.colorTextoSecundario),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right,
-                        color: TemaAplicacion.colorTextoSecundario),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Progreso de pagos
-                Row(
-                  children: [
-                    Text(
-                      '${pagados.length} de ${cuenta.deudores.length} pagado',
-                      style: const TextStyle(
-                          fontSize: 12,
-                          color: TemaAplicacion.colorTextoSecundario),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${formatearMonto(montoPagado, decimales: 0)} de ${formatearMonto(cuenta.montoTotal, decimales: 0)}',
-                      style: const TextStyle(
-                          fontSize: 12,
-                          color: TemaAplicacion.colorTextoSecundario),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progreso,
-                    minHeight: 8,
-                    backgroundColor: TemaAplicacion.colorBorde,
-                    color: TemaAplicacion.colorPrimario,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Divider(height: 1, color: TemaAplicacion.colorBorde),
-                const SizedBox(height: 4),
-
-                // Participantes
                 for (final deudor in cuenta.deudores)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -503,10 +546,10 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                           backgroundColor: TemaAplicacion.colorFondo,
                           child: Text(
                             deudor.nombre[0],
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: TemaAplicacion.colorPrimario,
+                              color: TemaAplicacion.colorTextoPrimario,
                             ),
                           ),
                         ),
@@ -514,14 +557,15 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                         Expanded(
                           child: Text(
                             deudor.nombre,
-                            style: const TextStyle(
-                                fontSize: 14,
-                                color: TemaAplicacion.colorTextoPrimario),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: TemaAplicacion.colorTextoPrimario,
+                            ),
                           ),
                         ),
                         Text(
                           formatearMonto(deudor.monto, decimales: 0),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: TemaAplicacion.colorTextoPrimario,
@@ -534,7 +578,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                   ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
