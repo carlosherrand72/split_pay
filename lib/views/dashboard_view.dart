@@ -7,6 +7,7 @@ import '../models/bill_model.dart';
 import '../services/firebase_service.dart';
 import '../widgets/boton_tema.dart';
 import '../widgets/chip_estado.dart';
+import '../widgets/hoja_recarga.dart';
 
 /// Panel principal (mockup "03 · Dashboard").
 /// Diseño original Figma + datos en tiempo real de Firestore.
@@ -355,7 +356,36 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                       );
                     },
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
+                  // Recargar y ver movimientos
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => HojaRecarga.mostrar(contexto),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.transparent,
+                          side: const BorderSide(
+                              color: Color(0xFF3B4A6B), width: 1.5),
+                        ),
+                        icon: const Icon(Icons.add_card_rounded, size: 18),
+                        label: const Text('Recargar',
+                            style: TextStyle(fontSize: 13)),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.pushNamed(contexto, '/movements'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFA9B6CF),
+                        ),
+                        child: const Text('Movimientos',
+                            style: TextStyle(fontSize: 13)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(

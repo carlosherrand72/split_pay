@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/bill_model.dart';
 import '../models/debtor_model.dart';
+import '../models/movement_model.dart';
 
 class ServicioFirebase {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -179,14 +180,76 @@ class ServicioFirebase {
       if (cuenta.creadorUid != uid) {
         tx.set(pagadorRef, {'saldoSimulado': saldo - deudor.monto},
             SetOptions(merge: true));
+
+        // Movimiento del que paga (queda en su historial)
+        tx.set(pagadorRef.collection('movimientos').doc(), {
+          'tipo': 'pago',
+          'monto': deudor.monto,
+          'descripcion': cuenta.titulo,
+          'fecha': FieldValue.serverTimestamp(),
+        });
+
         if (cuenta.creadorUid.isNotEmpty) {
-          tx.update(
-            _firestore.collection('usuarios').doc(cuenta.creadorUid),
-            {'saldoSimulado': FieldValue.increment(deudor.monto)},
-          );
+          final creadorRef =
+              _firestore.collection('usuarios').doc(cuenta.creadorUid);
+          tx.update(creadorRef, {
+            'saldoSimulado': FieldValue.increment(deudor.monto),
+          });
+
+          // Movimiento del que cobra (queda en el historial del creador)
+          tx.set(creadorRef.collection('movimientos').doc(), {
+            'tipo': 'cobro',
+            'monto': deudor.monto,
+            'descripcion': '${deudor.nombre} pagó "${cuenta.titulo}"',
+            'pagadorUid': uid,
+            'fecha': FieldValue.serverTimestamp(),
+          });
         }
       }
     });
+  }
+
+  // =============================================
+  // RECARGAS Y MOVIMIENTOS (saldo simulado)
+  // =============================================
+
+  /// Suma [monto] al saldo y guarda el movimiento, todo en una transacción:
+  /// o se hacen las dos cosas o ninguna.
+  Future<void> recargarSaldo(double monto) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw Exception('sin-sesion');
+
+    final usuarioRef = _firestore.collection('usuarios').doc(uid);
+
+    await _firestore.runTransaction((tx) async {
+      final usuarioDoc = await tx.get(usuarioRef);
+      final saldo =
+          (usuarioDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
+
+      tx.set(usuarioRef, {'saldoSimulado': saldo + monto},
+          SetOptions(merge: true));
+      tx.set(usuarioRef.collection('movimientos').doc(), {
+        'tipo': 'recarga',
+        'monto': monto,
+        'descripcion': 'Recarga de saldo',
+        'fecha': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  /// Últimos movimientos del usuario, del más nuevo al más viejo.
+  Stream<List<ModeloMovimiento>> escucharMovimientos() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return Stream.value([]);
+
+    return _firestore
+        .collection('usuarios')
+        .doc(uid)
+        .collection('movimientos')
+        .orderBy('fecha', descending: true)
+        .limit(50)
+        .snapshots()
+        .map((q) => q.docs.map(ModeloMovimiento.fromFirestore).toList());
   }
 
   // ACTUALIZAR - Marcar deudor como pagado

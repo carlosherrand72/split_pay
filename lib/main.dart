@@ -14,6 +14,7 @@ import 'views/pay_bill_view.dart';
 import 'views/history_view.dart';
 import 'views/verify_email_view.dart';
 import 'views/scan_view.dart';
+import 'views/movements_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +49,7 @@ class AplicacionSplitPay extends StatelessWidget {
           '/verificar-correo': (contexto) =>
               _pagina(() => const VistaVerificarCorreo()),
           '/scan': (contexto) => _pagina(() => const VistaEscanear()),
+          '/movements': (contexto) => _pagina(() => const VistaMovimientos()),
         },
       ),
     );
