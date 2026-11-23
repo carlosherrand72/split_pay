@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../services/firebase_service.dart';
 
 class ControladorAutenticacion {
@@ -126,7 +128,8 @@ class ControladorAutenticacion {
 
         // Obtener nombre del usuario desde Firestore
         final datos = await _servicio.obtenerDatosUsuario(user.uid);
-        final nombre = datos?['nombre'] ?? user.displayName ?? correo.split('@').first;
+        final nombre =
+            datos?['nombre'] ?? user.displayName ?? correo.split('@').first;
 
         // Guardar datos en SharedPreferences
         await _servicio.guardarSesionActiva(true);
@@ -186,22 +189,88 @@ class ControladorAutenticacion {
     }
   }
 
-  // Iniciar sesión con Google (placeholder)
+  // Iniciar sesión con Google (Firebase Auth)
   Future<void> iniciarSesionConGoogle(BuildContext contexto) async {
-    if (contexto.mounted) {
-      showDialog(
-        context: contexto,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Google Sign-In'),
-          content: const Text('Próximamente disponible.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
+    try {
+      final user = await _servicio.iniciarSesionConGoogle();
+      if (user == null) return;
+
+      final datos = await _servicio.obtenerDatosUsuario(user.uid);
+      final nombre =
+          datos?['nombre']?.toString() ??
+          user.displayName ??
+          user.email?.split('@').first ??
+          'Usuario';
+
+      if (datos == null) {
+        await _servicio.guardarUsuarioEnFirestore(
+          user.uid,
+          nombre,
+          user.email ?? '',
+        );
+      }
+
+      await _servicio.guardarSesionActiva(true);
+      await _servicio.guardarUltimoCorreo(user.email ?? '');
+      await _servicio.guardarNombreUsuario(nombre);
+
+      if (contexto.mounted) {
+        ScaffoldMessenger.of(contexto).showSnackBar(
+          const SnackBar(
+            content: Text('¡Inicio de sesión exitoso!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        Navigator.pushReplacementNamed(contexto, '/dashboard');
+      }
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'popup-closed-by-user') return;
+
+      final mensaje = switch (e.code) {
+        'account-exists-with-different-credential' => 'Ya existe una cuenta con ese correo. Inicia sesión con el método que usaste al registrarte.',
+        'operation-not-allowed' =>
+          'El inicio de sesión con Google no está habilitado en Firebase.',
+        'operation-not-supported' => 'El inicio de sesión con Google no está disponible en esta plataforma.',
+        'network-request-failed' =>
+          'No se pudo conectar. Revisa tu conexión a internet.',
+        _ => 'No se pudo iniciar sesión con Google: ${e.message ?? e.code}',
+      };
+
+      if (contexto.mounted) {
+        showDialog(
+          context: contexto,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Error de Inicio de Sesión'),
+            content: Text(mensaje),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } on PlatformException catch (e) {
+      if (e.code == 'sign_in_canceled' || e.code == 'canceled') return;
+
+      if (contexto.mounted) {
+        showDialog(
+          context: contexto,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Error de Inicio de Sesión'),
+            content: Text(
+              'No se pudo iniciar sesión con Google: ${e.message ?? e.code}',
             ),
-          ],
-        ),
-      );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
     }
   }
 
@@ -221,8 +290,10 @@ class ControladorAutenticacion {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Cerrar Sesión',
-                style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Cerrar Sesión',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -231,7 +302,9 @@ class ControladorAutenticacion {
     if (confirmar == true && contexto.mounted) {
       await _servicio.cerrarSesionAuth();
       await _servicio.limpiarDatosLocales();
-      Navigator.pushReplacementNamed(contexto, '/login');
+      if (contexto.mounted) {
+        Navigator.pushReplacementNamed(contexto, '/login');
+      }
     }
   }
 
@@ -279,9 +352,7 @@ class ControladorAutenticacion {
     if (!verificado) {
       if (contexto.mounted) {
         ScaffoldMessenger.of(contexto).showSnackBar(
-          const SnackBar(
-            content: Text('Aún no has verificado tu correo'),
-          ),
+          const SnackBar(content: Text('Aún no has verificado tu correo')),
         );
       }
       return;

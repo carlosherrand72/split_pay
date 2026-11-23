@@ -23,6 +23,7 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
   final _controladorContrasena = TextEditingController();
   final _controladorAuth = ControladorAutenticacion();
   bool _cargando = false;
+  bool _cargandoGoogle = false;
   bool _mostrarContrasena = false;
 
   @override
@@ -33,7 +34,7 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
   }
 
   void _iniciarSesion() async {
-    if (_claveFormulario.currentState!.validate()) {
+    if (!_cargandoGoogle && _claveFormulario.currentState!.validate()) {
       setState(() => _cargando = true);
 
       await _controladorAuth.iniciarSesionConCorreo(
@@ -48,6 +49,17 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
     }
   }
 
+  Future<void> _iniciarSesionConGoogle() async {
+    setState(() => _cargandoGoogle = true);
+    try {
+      await _controladorAuth.iniciarSesionConGoogle(context);
+    } finally {
+      if (mounted) {
+        setState(() => _cargandoGoogle = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext contexto) {
     return Scaffold(
@@ -55,7 +67,10 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 16.0,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: Form(
@@ -65,9 +80,7 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Logo
-                    const Center(
-                      child: LogoSplitPay(tamano: 64),
-                    ),
+                    const Center(child: LogoSplitPay(tamano: 64)),
                     const SizedBox(height: 24),
 
                     // Título
@@ -109,20 +122,28 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                       decoration: InputDecoration(
                         hintText: 'correo@ejemplo.com',
                         hintStyle: const TextStyle(
-                            color: _colorTextoSecundarioInicioSesion),
+                          color: _colorTextoSecundarioInicioSesion,
+                        ),
                         prefixIconColor: _colorTextoSecundarioInicioSesion,
                         prefixIcon: const Icon(Icons.email_outlined, size: 20),
                         border: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: BorderSide(color: _colorBordeInicioSesion),
+                          borderSide: BorderSide(
+                            color: _colorBordeInicioSesion,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: BorderSide(color: _colorBordeInicioSesion),
+                          borderSide: BorderSide(
+                            color: _colorBordeInicioSesion,
+                          ),
                         ),
                         filled: true,
                         fillColor: _colorSuperficieInicioSesion,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -145,7 +166,8 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                       decoration: InputDecoration(
                         hintText: '••••••••',
                         hintStyle: const TextStyle(
-                            color: _colorTextoSecundarioInicioSesion),
+                          color: _colorTextoSecundarioInicioSesion,
+                        ),
                         prefixIconColor: _colorTextoSecundarioInicioSesion,
                         prefixIcon: const Icon(Icons.lock_outline, size: 20),
                         suffixIcon: IconButton(
@@ -164,15 +186,22 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: BorderSide(color: _colorBordeInicioSesion),
+                          borderSide: BorderSide(
+                            color: _colorBordeInicioSesion,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
-                          borderSide: BorderSide(color: _colorBordeInicioSesion),
+                          borderSide: BorderSide(
+                            color: _colorBordeInicioSesion,
+                          ),
                         ),
                         filled: true,
                         fillColor: _colorSuperficieInicioSesion,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -215,7 +244,9 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
 
                     // Botón Iniciar Sesión
                     ElevatedButton(
-                      onPressed: _cargando ? null : _iniciarSesion,
+                      onPressed: _cargando || _cargandoGoogle
+                          ? null
+                          : _iniciarSesion,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: TemaAplicacion.colorPrimario,
                         foregroundColor: Colors.white,
@@ -236,7 +267,10 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                             )
                           : const Text(
                               'Iniciar sesión',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                     ),
                     const SizedBox(height: 20),
@@ -245,56 +279,72 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     Row(
                       children: [
                         Expanded(
-                            child: Divider(color: _colorBordeInicioSesion)),
+                          child: Divider(color: _colorBordeInicioSesion),
+                        ),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
                             'o',
                             style: TextStyle(
-                                color: _colorTextoSecundarioInicioSesion,
-                                fontSize: 13),
+                              color: _colorTextoSecundarioInicioSesion,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                         Expanded(
-                            child: Divider(color: _colorBordeInicioSesion)),
+                          child: Divider(color: _colorBordeInicioSesion),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
 
                     // Botón Google
                     OutlinedButton(
-                      onPressed: () =>
-                          _controladorAuth.iniciarSesionConGoogle(contexto),
+                      onPressed: _cargando || _cargandoGoogle
+                          ? null
+                          : _iniciarSesionConGoogle,
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: TemaAplicacion.bordeRedondeado,
                         ),
                         foregroundColor: _colorTextoInicioSesion,
-                        side: BorderSide(color: _colorBordeInicioSesion, width: 1.5),
+                        side: BorderSide(
+                          color: _colorBordeInicioSesion,
+                          width: 1.5,
+                        ),
                         backgroundColor: _colorSuperficieInicioSesion,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.network(
-                            'https://www.google.com/favicon.ico',
-                            width: 20,
-                            height: 20,
-                            errorBuilder: (_, __, ___) =>
-                                const Icon(Icons.g_mobiledata, size: 24, color: Colors.red),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Continuar con Google',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: _colorTextoInicioSesion,
+                      child: _cargandoGoogle
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Image.network(
+                                  'https://www.google.com/favicon.ico',
+                                  width: 20,
+                                  height: 20,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.g_mobiledata,
+                                    size: 24,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Continuar con Google',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: _colorTextoInicioSesion,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
                     ),
                     const SizedBox(height: 28),
 

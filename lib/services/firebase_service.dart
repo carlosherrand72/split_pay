@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/bill_model.dart';
 import '../models/debtor_model.dart';
 import '../models/movement_model.dart';
@@ -8,6 +12,7 @@ import '../models/movement_model.dart';
 class ServicioFirebase {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
 
   // =============================================
   // AUTENTICACIÓN (Firebase Auth)
@@ -31,6 +36,42 @@ class ServicioFirebase {
     return credencial.user;
   }
 
+  // Iniciar sesión con Google y autenticar la cuenta en Firebase Auth.
+  Future<User?> iniciarSesionConGoogle() async {
+    if (kIsWeb) {
+      final credencial = await _auth.signInWithPopup(GoogleAuthProvider());
+      return credencial.user;
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux) {
+      throw FirebaseAuthException(
+        code: 'operation-not-supported',
+        message: 'El inicio con Google no está disponible en esta plataforma.',
+      );
+    }
+
+    final cuentaGoogle = await _googleSignIn.signIn();
+    if (cuentaGoogle == null) return null;
+
+    final tokens = await cuentaGoogle.authentication;
+    if (tokens.accessToken == null && tokens.idToken == null) {
+      throw FirebaseAuthException(
+        code: 'invalid-credential',
+        message: 'Google no devolvió credenciales de autenticación.',
+      );
+    }
+
+    final credencialGoogle = GoogleAuthProvider.credential(
+      accessToken: tokens.accessToken,
+      idToken: tokens.idToken,
+    );
+    final credencialFirebase = await _auth.signInWithCredential(
+      credencialGoogle,
+    );
+    return credencialFirebase.user;
+  }
+
   // Enviar el enlace de verificación al correo del usuario actual
   Future<void> enviarCorreoVerificacion() async {
     await _auth.setLanguageCode('es'); // correo en español
@@ -46,6 +87,9 @@ class ServicioFirebase {
   // Cerrar sesión de Firebase Auth
   Future<void> cerrarSesionAuth() async {
     await _auth.signOut();
+    if (!kIsWeb) {
+      await _googleSignIn.signOut();
+    }
   }
 
   // Obtener usuario actual
@@ -54,7 +98,11 @@ class ServicioFirebase {
   }
 
   // Guardar datos del usuario en Firestore
-  Future<void> guardarUsuarioEnFirestore(String uid, String nombre, String correo) async {
+  Future<void> guardarUsuarioEnFirestore(
+    String uid,
+    String nombre,
+    String correo,
+  ) async {
     await _firestore.collection('usuarios').doc(uid).set({
       'nombre': nombre,
       'correo': correo,
@@ -85,7 +133,8 @@ class ServicioFirebase {
     final datos = cuenta.toMap();
     datos['creadorUid'] = uid;
     // Guardamos el nombre de quien cobra para mostrarlo a quien paga
-    datos['creadorNombre'] = await obtenerNombreUsuario() ??
+    datos['creadorNombre'] =
+        await obtenerNombreUsuario() ??
         _auth.currentUser?.displayName ??
         'Usuario';
     final docRef = await _firestore.collection('cuentas').add(datos);
@@ -102,14 +151,14 @@ class ServicioFirebase {
         .where('creadorUid', isEqualTo: uid)
         .snapshots()
         .map((snapshot) {
-      final cuentas = snapshot.docs
-          .map((doc) => ModeloCuenta.fromFirestore(doc))
-          .toList();
-      // Ordenamos aquí (más recientes primero) para no depender
-      // de un índice compuesto en Firestore.
-      cuentas.sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
-      return cuentas;
-    });
+          final cuentas = snapshot.docs
+              .map((doc) => ModeloCuenta.fromFirestore(doc))
+              .toList();
+          // Ordenamos aquí (más recientes primero) para no depender
+          // de un índice compuesto en Firestore.
+          cuentas.sort((a, b) => b.fechaCreacion.compareTo(a.fechaCreacion));
+          return cuentas;
+        });
   }
 
   // LEER - Obtener una cuenta por ID
@@ -123,8 +172,11 @@ class ServicioFirebase {
 
   // LEER - Escuchar una sola cuenta en tiempo real (carrusel de QR)
   Stream<ModeloCuenta?> escucharCuenta(String id) {
-    return _firestore.collection('cuentas').doc(id).snapshots().map(
-        (doc) => doc.exists ? ModeloCuenta.fromFirestore(doc) : null);
+    return _firestore
+        .collection('cuentas')
+        .doc(id)
+        .snapshots()
+        .map((doc) => doc.exists ? ModeloCuenta.fromFirestore(doc) : null);
   }
 
   // ACTUALIZAR - Modificar una cuenta existente
@@ -138,8 +190,11 @@ class ServicioFirebase {
   Stream<double> escucharSaldo() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value(0);
-    return _firestore.collection('usuarios').doc(uid).snapshots().map(
-        (doc) => (doc.data()?['saldoSimulado'] ?? 5450.0).toDouble());
+    return _firestore
+        .collection('usuarios')
+        .doc(uid)
+        .snapshots()
+        .map((doc) => (doc.data()?['saldoSimulado'] ?? 5450.0).toDouble());
   }
 
   // PAGAR - Marca la parte como pagada y mueve el saldo, todo junto.
@@ -157,16 +212,16 @@ class ServicioFirebase {
       if (!cuentaDoc.exists) throw Exception('cuenta-no-existe');
       final cuenta = ModeloCuenta.fromFirestore(cuentaDoc);
 
-      final indice =
-          cuenta.deudores.indexWhere((d) => d.identificador == deudorId);
+      final indice = cuenta.deudores.indexWhere(
+        (d) => d.identificador == deudorId,
+      );
       if (indice == -1) throw Exception('cuenta-no-existe');
       final deudor = cuenta.deudores[indice];
       if (deudor.estado == 'Pagado') throw Exception('ya-pagado');
 
       // 2. Comprobar que el saldo alcanza
       final pagadorDoc = await tx.get(pagadorRef);
-      final saldo =
-          (pagadorDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
+      final saldo = (pagadorDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
       if (saldo < deudor.monto) throw Exception('saldo-insuficiente');
 
       // 3. Marcar la parte como pagada
@@ -178,8 +233,9 @@ class ServicioFirebase {
       // 4. Mover el dinero simulado: baja el que paga, sube el que cobra
       //    (si quien paga es el mismo que cobra, el saldo no cambia)
       if (cuenta.creadorUid != uid) {
-        tx.set(pagadorRef, {'saldoSimulado': saldo - deudor.monto},
-            SetOptions(merge: true));
+        tx.set(pagadorRef, {
+          'saldoSimulado': saldo - deudor.monto,
+        }, SetOptions(merge: true));
 
         // Movimiento del que paga (queda en su historial)
         tx.set(pagadorRef.collection('movimientos').doc(), {
@@ -190,8 +246,9 @@ class ServicioFirebase {
         });
 
         if (cuenta.creadorUid.isNotEmpty) {
-          final creadorRef =
-              _firestore.collection('usuarios').doc(cuenta.creadorUid);
+          final creadorRef = _firestore
+              .collection('usuarios')
+              .doc(cuenta.creadorUid);
           tx.update(creadorRef, {
             'saldoSimulado': FieldValue.increment(deudor.monto),
           });
@@ -223,11 +280,11 @@ class ServicioFirebase {
 
     await _firestore.runTransaction((tx) async {
       final usuarioDoc = await tx.get(usuarioRef);
-      final saldo =
-          (usuarioDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
+      final saldo = (usuarioDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
 
-      tx.set(usuarioRef, {'saldoSimulado': saldo + monto},
-          SetOptions(merge: true));
+      tx.set(usuarioRef, {
+        'saldoSimulado': saldo + monto,
+      }, SetOptions(merge: true));
       tx.set(usuarioRef.collection('movimientos').doc(), {
         'tipo': 'recarga',
         'monto': monto,
