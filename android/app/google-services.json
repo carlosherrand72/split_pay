@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "906579943019-t5a3t2nqte68q3t8sa7vui2p2ml39qsn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.split_pay",
+            "certificate_hash": "02b9fe2f083337f4771db161a4c07d861ef511a5"
+          }
+        },
+        {
           "client_id": "906579943019-ppqkl5gm7nbv11lopvh6tnfkp6mpun53.apps.googleusercontent.com",
           "client_type": 3
         }
