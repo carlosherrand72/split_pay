@@ -18,7 +18,7 @@ class ControladorPagos {
 
   static const String _prefijo = 'splitpay';
 
-  /// Texto que se guarda en el QR: "splitpay:<cuentaId>:<deudorId>".
+  /// Texto que se guarda en el QR: `splitpay:<cuentaId>:<deudorId>`.
   /// Solo lleva IDs: el monto se lee de Firestore, así nadie puede
   /// cambiar lo que paga editando el QR.
   static String generarCodigo(String cuentaId, String deudorId) {

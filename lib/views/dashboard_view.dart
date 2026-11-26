@@ -37,6 +37,12 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     }
   }
 
+  /// Abre el Perfil y, al volver, recarga el nombre por si lo cambió.
+  Future<void> _abrirPerfil(BuildContext contexto) async {
+    await Navigator.pushNamed(contexto, '/profile');
+    _cargarNombreUsuario();
+  }
+
   /// Diálogo de confirmación antes de eliminar una cuenta.
   void _confirmarEliminacion(BuildContext contexto, ModeloCuenta cuenta) {
     showDialog(
@@ -207,38 +213,51 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     final colorTexto = Theme.of(contexto).colorScheme.onSurface;
     return Row(
       children: [
-        CircleAvatar(
-          radius: 22,
-          backgroundColor: TemaAplicacion.colorAzulSuave,
-          child: Text(
-            _nombreUsuario.isNotEmpty ? _nombreUsuario[0].toUpperCase() : 'U',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: TemaAplicacion.colorTextoPrimario,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
+        // Tocar la foto o el nombre abre el Perfil
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Hola de nuevo,',
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: colorTexto),
-              ),
-              Text(
-                _nombreUsuario,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: colorTexto,
+          child: InkWell(
+            borderRadius: TemaAplicacion.bordeRedondeado,
+            onTap: () => _abrirPerfil(contexto),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: TemaAplicacion.colorAzulSuave,
+                  child: Text(
+                    _nombreUsuario.isNotEmpty ? _nombreUsuario[0].toUpperCase() : 'U',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: TemaAplicacion.colorTextoPrimario,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hola de nuevo,',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: colorTexto),
+                      ),
+                      Text(
+                        _nombreUsuario,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: colorTexto,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right,
+                    size: 20, color: TemaAplicacion.colorTextoSecundario),
+              ],
+            ),
           ),
         ),
         Container(
