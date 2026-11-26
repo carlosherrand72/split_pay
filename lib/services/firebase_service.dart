@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/bill_model.dart';
 import '../models/debtor_model.dart';
 import '../models/movement_model.dart';
+import '../models/user_model.dart';
 
 class ServicioFirebase {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -84,6 +85,20 @@ class ServicioFirebase {
     return _auth.currentUser?.emailVerified ?? false;
   }
 
+  // Enviar el enlace para crear una contraseña nueva (recuperar contraseña)
+  Future<void> enviarRecuperacionContrasena(String correo) async {
+    await _auth.setLanguageCode('es'); // correo en español
+    await _auth.sendPasswordResetEmail(email: correo);
+  }
+
+  // ¿El usuario entró solo con Google? (entonces no tiene contraseña propia)
+  bool entroSoloConGoogle() {
+    final proveedores = _auth.currentUser?.providerData ?? [];
+    final tieneGoogle = proveedores.any((p) => p.providerId == 'google.com');
+    final tieneContrasena = proveedores.any((p) => p.providerId == 'password');
+    return tieneGoogle && !tieneContrasena;
+  }
+
   // Cerrar sesión de Firebase Auth
   Future<void> cerrarSesionAuth() async {
     await _auth.signOut();
@@ -118,6 +133,36 @@ class ServicioFirebase {
       return doc.data();
     }
     return null;
+  }
+
+  // =============================================
+  // PERFIL DEL USUARIO
+  // =============================================
+
+  /// Datos del usuario en tiempo real (nombre, correo, saldo y fecha).
+  Stream<ModeloUsuario?> escucharPerfil() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return Stream.value(null);
+
+    return _firestore
+        .collection('usuarios')
+        .doc(uid)
+        .snapshots()
+        .map((doc) => doc.exists ? ModeloUsuario.fromFirestore(doc) : null);
+  }
+
+  /// Cambia el nombre en los tres lugares donde vive:
+  /// Firestore, Firebase Auth y el teléfono (SharedPreferences).
+  Future<void> actualizarNombre(String nombre) async {
+    final user = _auth.currentUser;
+    if (user == null) throw Exception('sin-sesion');
+
+    await _firestore
+        .collection('usuarios')
+        .doc(user.uid)
+        .set({'nombre': nombre}, SetOptions(merge: true));
+    await user.updateDisplayName(nombre);
+    await guardarNombreUsuario(nombre);
   }
 
   // =============================================

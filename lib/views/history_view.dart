@@ -123,7 +123,7 @@ class VistaHistorial extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     child: DataTable(
                       headingRowColor: WidgetStateProperty.all(
-                        TemaAplicacion.colorPrimario.withOpacity(0.1),
+                        TemaAplicacion.colorPrimario.withValues(alpha: 0.1),
                       ),
                       columns: const [
                         DataColumn(

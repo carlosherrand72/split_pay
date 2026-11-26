@@ -303,7 +303,35 @@ class ControladorAutenticacion {
       await _servicio.cerrarSesionAuth();
       await _servicio.limpiarDatosLocales();
       if (contexto.mounted) {
-        Navigator.pushReplacementNamed(contexto, '/login');
+        // Borra todas las pantallas anteriores: al salir no se puede
+        // volver atrás al Dashboard ni al Perfil
+        Navigator.pushNamedAndRemoveUntil(contexto, '/login', (_) => false);
+      }
+    }
+  }
+
+  // =============================================
+  // RECUPERAR CONTRASEÑA
+  // =============================================
+
+  /// Envía el enlace de recuperación al correo.
+  /// Devuelve null si salió bien, o un mensaje de error para mostrar.
+  Future<String?> enviarRecuperacion(String correo) async {
+    try {
+      await _servicio.enviarRecuperacionContrasena(correo.trim());
+      return null;
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'invalid-email':
+          return 'El correo no es válido';
+        case 'user-not-found':
+          return 'No existe una cuenta con ese correo';
+        case 'too-many-requests':
+          return 'Demasiados intentos. Espera unos minutos';
+        case 'network-request-failed':
+          return 'Sin conexión. Revisa tu internet';
+        default:
+          return 'No se pudo enviar el enlace. Intenta de nuevo';
       }
     }
   }

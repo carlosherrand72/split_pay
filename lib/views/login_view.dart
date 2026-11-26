@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/dialogo_recuperar.dart';
 import '../widgets/logo_splitpay.dart';
 
 const _colorFondoInicioSesion = Color(0xFFF3F6FA);
@@ -210,21 +211,11 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () {
-                          showDialog(
-                            context: contexto,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('Recuperar contraseña'),
-                              content: const Text('Próximamente disponible.'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx),
-                                  child: const Text('OK'),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
+                        // Abre el diálogo con el correo que ya escribió
+                        onPressed: () => DialogoRecuperarContrasena.mostrar(
+                          contexto,
+                          correoInicial: _controladorCorreo.text.trim(),
+                        ),
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: const Size(0, 0),

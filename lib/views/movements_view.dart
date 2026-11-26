@@ -134,7 +134,7 @@ class VistaMovimientos extends StatelessWidget {
                         return ListView.separated(
                           padding: const EdgeInsets.only(bottom: 24),
                           itemCount: movimientos.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 8),
                           itemBuilder: (contexto, i) =>
                               _tarjeta(movimientos[i]),
