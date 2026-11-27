@@ -178,12 +178,57 @@ class ServicioFirebase {
     final datos = cuenta.toMap();
     datos['creadorUid'] = uid;
     // Guardamos el nombre de quien cobra para mostrarlo a quien paga
-    datos['creadorNombre'] =
-        await obtenerNombreUsuario() ??
-        _auth.currentUser?.displayName ??
-        'Usuario';
+    datos['creadorNombre'] = await _nombreDelUsuarioActual();
     final docRef = await _firestore.collection('cuentas').add(datos);
     return docRef.id;
+  }
+
+  /// uid de quien tiene la sesión abierta (null si nadie).
+  String? get uidActual => _auth.currentUser?.uid;
+
+  /// Nombre de quien está usando la app. Primero Firestore (es la fuente
+  /// real y no se mezcla entre cuentas), luego Auth y por último el teléfono.
+  Future<String> _nombreDelUsuarioActual() async {
+    final user = _auth.currentUser;
+    if (user != null) {
+      try {
+        final doc = await _firestore.collection('usuarios').doc(user.uid).get();
+        final nombre = (doc.data()?['nombre'] as String?)?.trim();
+        if (nombre != null && nombre.isNotEmpty) return nombre;
+      } catch (_) {
+        // Sin internet: seguimos con las otras fuentes
+      }
+      final nombreAuth = user.displayName?.trim();
+      if (nombreAuth != null && nombreAuth.isNotEmpty) return nombreAuth;
+    }
+    return await obtenerNombreUsuario() ?? 'Usuario';
+  }
+
+  /// Las cuentas creadas antes de guardar el nombre no lo tienen.
+  /// Se lo ponemos una vez, desde el dueño, para que quien paga lo vea.
+  Future<void> completarNombreEnMisCuentas() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final consulta = await _firestore
+          .collection('cuentas')
+          .where('creadorUid', isEqualTo: uid)
+          .get();
+      final sinNombre = consulta.docs.where((d) {
+        final nombre = d.data()['creadorNombre'];
+        return nombre == null || (nombre as String).trim().isEmpty;
+      }).toList();
+      if (sinNombre.isEmpty) return;
+
+      final nombre = await _nombreDelUsuarioActual();
+      final lote = _firestore.batch();
+      for (final doc in sinNombre) {
+        lote.update(doc.reference, {'creadorNombre': nombre});
+      }
+      await lote.commit();
+    } catch (_) {
+      // No es crítico: si falla, se reintenta la próxima vez que abra la app
+    }
   }
 
   // LEER - Solo las cuentas del usuario que inició sesión (tiempo real)
@@ -244,12 +289,21 @@ class ServicioFirebase {
 
   // PAGAR - Marca la parte como pagada y mueve el saldo, todo junto.
   // Una transacción hace que o se hagan todos los cambios o ninguno.
-  Future<void> pagarDeudor(String cuentaId, String deudorId) async {
+  Future<void> pagarDeudor(
+    String cuentaId,
+    String deudorId,
+    double abono,
+  ) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) throw Exception('sin-sesion');
 
+    abono = ModeloDeudor.redondear(abono);
+    if (abono <= 0) throw Exception('monto-invalido');
+
     final cuentaRef = _firestore.collection('cuentas').doc(cuentaId);
     final pagadorRef = _firestore.collection('usuarios').doc(uid);
+    // Nombre real del que paga, por si el puesto se llama "Persona N"
+    final nombrePagador = await _nombreDelUsuarioActual();
 
     await _firestore.runTransaction((tx) async {
       // 1. Leer la cuenta y comprobar que se puede pagar
@@ -257,52 +311,65 @@ class ServicioFirebase {
       if (!cuentaDoc.exists) throw Exception('cuenta-no-existe');
       final cuenta = ModeloCuenta.fromFirestore(cuentaDoc);
 
-      final indice = cuenta.deudores.indexWhere(
-        (d) => d.identificador == deudorId,
-      );
+      final indice =
+          cuenta.deudores.indexWhere((d) => d.identificador == deudorId);
       if (indice == -1) throw Exception('cuenta-no-existe');
       final deudor = cuenta.deudores[indice];
-      if (deudor.estado == 'Pagado') throw Exception('ya-pagado');
+      if (deudor.estaPagado) throw Exception('ya-pagado');
+      final esElCreador = cuenta.creadorUid == uid;
+      if (!esElCreador && deudor.ocupadoPorOtro(uid)) {
+        throw Exception('puesto-ocupado');
+      }
 
-      // 2. Comprobar que el saldo alcanza
+      // 2. Validar el abono contra lo que falta (leído AHORA, dentro de
+      //    la transacción: si otro abonó hace un segundo, ya lo vemos)
+      if (abono > deudor.restante) throw Exception('excede-deuda');
+      if (abono < deudor.minimoPermitido) throw Exception('abono-minimo');
+
+      // 3. Comprobar que el saldo alcanza
       final pagadorDoc = await tx.get(pagadorRef);
-      final saldo = (pagadorDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
-      if (saldo < deudor.monto) throw Exception('saldo-insuficiente');
+      final saldo =
+          (pagadorDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
+      if (saldo < abono) throw Exception('saldo-insuficiente');
 
-      // 3. Marcar la parte como pagada
-      deudor.estado = 'Pagado';
+      // 4. El puesto queda a nombre de quien paga (si no es el creador)
+      //    y se suma el abono (el estado se recalcula solo)
+      if (!esElCreador) deudor.asignarPagador(uid, nombrePagador);
+      deudor.registrarAbono(abono);
+      final completo = deudor.estaPagado;
       tx.update(cuentaRef, {
         'deudores': cuenta.deudores.map((d) => d.toMap()).toList(),
       });
 
-      // 4. Mover el dinero simulado: baja el que paga, sube el que cobra
+      // 5. Mover el dinero simulado: baja el que paga, sube el que cobra
       //    (si quien paga es el mismo que cobra, el saldo no cambia)
       if (cuenta.creadorUid != uid) {
-        tx.set(pagadorRef, {
-          'saldoSimulado': saldo - deudor.monto,
-        }, SetOptions(merge: true));
+        tx.set(pagadorRef, {'saldoSimulado': saldo - abono},
+            SetOptions(merge: true));
 
         // Movimiento del que paga (queda en su historial)
         tx.set(pagadorRef.collection('movimientos').doc(), {
           'tipo': 'pago',
-          'monto': deudor.monto,
-          'descripcion': cuenta.titulo,
+          'monto': abono,
+          'descripcion':
+              completo ? cuenta.titulo : 'Abono a "${cuenta.titulo}"',
           'fecha': FieldValue.serverTimestamp(),
         });
 
         if (cuenta.creadorUid.isNotEmpty) {
-          final creadorRef = _firestore
-              .collection('usuarios')
-              .doc(cuenta.creadorUid);
+          final creadorRef =
+              _firestore.collection('usuarios').doc(cuenta.creadorUid);
           tx.update(creadorRef, {
-            'saldoSimulado': FieldValue.increment(deudor.monto),
+            'saldoSimulado': FieldValue.increment(abono),
           });
 
           // Movimiento del que cobra (queda en el historial del creador)
           tx.set(creadorRef.collection('movimientos').doc(), {
             'tipo': 'cobro',
-            'monto': deudor.monto,
-            'descripcion': '${deudor.nombre} pagó "${cuenta.titulo}"',
+            'monto': abono,
+            'descripcion': completo
+                ? '${deudor.nombre} pagó "${cuenta.titulo}"'
+                : '${deudor.nombre} abonó a "${cuenta.titulo}"',
             'pagadorUid': uid,
             'fecha': FieldValue.serverTimestamp(),
           });
@@ -365,7 +432,7 @@ class ServicioFirebase {
             identificador: d.identificador,
             nombre: d.nombre,
             monto: d.monto,
-            estado: 'Pagado',
+            montoPagado: d.monto,
           );
         }
         return d;

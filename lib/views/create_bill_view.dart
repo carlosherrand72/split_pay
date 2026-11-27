@@ -23,6 +23,24 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
 
   final List<Map<String, TextEditingController>> _participantes = [];
 
+  /// Nombres opcionales cuando todos pagan lo mismo (uno por persona).
+  final List<TextEditingController> _nombresIguales = [];
+  static const int _maximoPersonas = 30;
+
+  /// Crea o quita campos de nombre para que haya uno por persona.
+  void _ajustarNombresIguales(String texto) {
+    final cantidad = int.tryParse(texto) ?? 0;
+    if (cantidad < 0 || cantidad > _maximoPersonas) return;
+    setState(() {
+      while (_nombresIguales.length < cantidad) {
+        _nombresIguales.add(TextEditingController());
+      }
+      while (_nombresIguales.length > cantidad) {
+        _nombresIguales.removeLast().dispose();
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +55,9 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
     for (final p in _participantes) {
       p['nombre']!.dispose();
       p['monto']!.dispose();
+    }
+    for (final c in _nombresIguales) {
+      c.dispose();
     }
     super.dispose();
   }
@@ -100,14 +121,18 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
         final cantidad = int.parse(_controladorCantidadPersonas.text);
         montoTotal = montoPorPersona * cantidad;
 
-        deudores = List.generate(
-          cantidad,
-          (i) => ModeloDeudor(
+        deudores = List.generate(cantidad, (i) {
+          // Si no escribió el nombre, ponemos "Persona N" y lo marcamos
+          // como genérico: se cambiará por el nombre real al pagar.
+          final escrito =
+              i < _nombresIguales.length ? _nombresIguales[i].text.trim() : '';
+          return ModeloDeudor(
             identificador: '${DateTime.now().millisecondsSinceEpoch}_$i',
-            nombre: 'Persona ${i + 1}',
+            nombre: escrito.isEmpty ? 'Persona ${i + 1}' : escrito,
+            nombreGenerico: escrito.isEmpty,
             monto: montoPorPersona,
-          ),
-        );
+          );
+        });
       } else {
         deudores = _participantes.asMap().entries.map((entry) {
           return ModeloDeudor(
@@ -278,6 +303,7 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                         TextFormField(
                           controller: _controladorCantidadPersonas,
                           keyboardType: TextInputType.number,
+                          onChanged: _ajustarNombresIguales,
                           validator: (valor) {
                             if (valor == null || valor.isEmpty) {
                               return 'Ingresa la cantidad';
@@ -286,12 +312,49 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                             if (num == null || num < 1) {
                               return 'Mínimo 1 persona';
                             }
+                            if (num > _maximoPersonas) {
+                              return 'Máximo $_maximoPersonas personas';
+                            }
                             return null;
                           },
                           decoration: const InputDecoration(
                             labelText: 'Cantidad de personas esperadas',
                           ),
                         ),
+                        if (_nombresIguales.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            'Nombres (opcional)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              color: TemaAplicacion.colorTextoPrimario,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Si lo dejas vacío, se llenará solo con el '
+                            'nombre de quien pague.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: TemaAplicacion.colorTextoSecundario,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < _nombresIguales.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: TextFormField(
+                                controller: _nombresIguales[i],
+                                textCapitalization: TextCapitalization.words,
+                                decoration: InputDecoration(
+                                  hintText: 'Persona ${i + 1}',
+                                  prefixIcon:
+                                      const Icon(Icons.person_outline),
+                                ),
+                              ),
+                            ),
+                        ],
                       ] else ...[
                         Text(
                           'Deudores y Montos Exactos',

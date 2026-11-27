@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
-import '../controllers/auth_controller.dart';
 import '../controllers/bill_controller.dart';
 import '../models/bill_model.dart';
 import '../services/firebase_service.dart';
@@ -19,7 +18,6 @@ class VistaPanel extends StatefulWidget {
 }
 
 class _EstadoVistaPanel extends State<VistaPanel> {
-  final _controladorAuth = ControladorAutenticacion();
   final _controladorCuentas = ControladorCuentas();
   final _servicio = ServicioFirebase();
   String _nombreUsuario = 'Usuario';
@@ -28,6 +26,27 @@ class _EstadoVistaPanel extends State<VistaPanel> {
   void initState() {
     super.initState();
     _cargarNombreUsuario();
+    _servicio.completarNombreEnMisCuentas();
+  }
+
+  /// Botón con borde de la tarjeta de saldo (Recargar y Movimientos
+  /// usan el mismo estilo para que se vean como un par).
+  Widget _botonTarjeta({
+    required IconData icono,
+    required String texto,
+    required VoidCallback alTocar,
+  }) {
+    return OutlinedButton.icon(
+      onPressed: alTocar,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        side: const BorderSide(color: Color(0xFF3B4A6B), width: 1.5),
+      ),
+      icon: Icon(icono, size: 18),
+      label: Text(texto, style: const TextStyle(fontSize: 13)),
+    );
   }
 
   void _cargarNombreUsuario() async {
@@ -283,21 +302,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
             onPressed: () => Navigator.pushNamed(contexto, '/history'),
           ),
         ),
-        const SizedBox(width: 8),
-        // Botón cerrar sesión
-        Container(
-          decoration: BoxDecoration(
-            color: TemaAplicacion.colorSuperficie,
-            borderRadius: TemaAplicacion.bordeRedondeado,
-            border: Border.all(color: TemaAplicacion.colorBorde),
-          ),
-          child: IconButton(
-            tooltip: 'Cerrar sesión',
-            icon: Icon(Icons.logout,
-                color: TemaAplicacion.colorTextoPrimario),
-            onPressed: () => _controladorAuth.cerrarSesion(contexto),
-          ),
-        ),
       ],
     );
   }
@@ -379,28 +383,17 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                   // Recargar y ver movimientos
                   Row(
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () => HojaRecarga.mostrar(contexto),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                          foregroundColor: Colors.white,
-                          backgroundColor: Colors.transparent,
-                          side: const BorderSide(
-                              color: Color(0xFF3B4A6B), width: 1.5),
-                        ),
-                        icon: const Icon(Icons.add_card_rounded, size: 18),
-                        label: const Text('Recargar',
-                            style: TextStyle(fontSize: 13)),
+                      _botonTarjeta(
+                        icono: Icons.add_card_rounded,
+                        texto: 'Recargar',
+                        alTocar: () => HojaRecarga.mostrar(contexto),
                       ),
                       const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () =>
+                      _botonTarjeta(
+                        icono: Icons.receipt_long_rounded,
+                        texto: 'Movimientos',
+                        alTocar: () =>
                             Navigator.pushNamed(contexto, '/movements'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFA9B6CF),
-                        ),
-                        child: const Text('Movimientos',
-                            style: TextStyle(fontSize: 13)),
                       ),
                     ],
                   ),
@@ -450,10 +443,11 @@ class _EstadoVistaPanel extends State<VistaPanel> {
   /// Tarjeta de una cuenta con Dismissible para eliminar deslizando.
   Widget _buildTarjetaCuenta(BuildContext contexto, ModeloCuenta cuenta) {
     final colorTexto = Theme.of(contexto).colorScheme.onSurface;
-    final pagados =
-        cuenta.deudores.where((d) => d.estado == 'Pagado').toList();
+    // Personas que ya pagaron su parte completa
+    final pagados = cuenta.deudores.where((d) => d.estaPagado).toList();
+    // Suma lo que lleva pagado cada uno (incluye abonos parciales)
     final montoPagado =
-        pagados.fold<double>(0, (suma, d) => suma + d.monto);
+        cuenta.deudores.fold<double>(0, (suma, d) => suma + d.montoPagado);
     final progreso =
         cuenta.montoTotal == 0 ? 0.0 : montoPagado / cuenta.montoTotal;
 
@@ -604,12 +598,28 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            deudor.nombre,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: TemaAplicacion.colorTextoPrimario,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                deudor.nombre,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: TemaAplicacion.colorTextoPrimario,
+                                ),
+                              ),
+                              // Si abonó una parte, decimos cuánto le falta
+                              if (deudor.estado == 'Parcial')
+                                Text(
+                                  'Faltan ${formatearMonto(deudor.restante)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: TemaAplicacion.colorTextoSecundario,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         Text(

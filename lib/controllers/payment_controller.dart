@@ -34,6 +34,13 @@ class ControladorPagos {
     return CodigoPago(partes[1], partes[2]);
   }
 
+  /// true si este puesto ya lo tomó otra persona (y yo no soy el creador).
+  bool esPuestoDeOtro(ModeloCuenta cuenta, ModeloDeudor deudor) {
+    final uid = _servicio.uidActual;
+    if (uid == null || cuenta.creadorUid == uid) return false;
+    return deudor.ocupadoPorOtro(uid);
+  }
+
   // Saldo simulado del usuario, en tiempo real
   Stream<double> escucharSaldo() => _servicio.escucharSaldo();
 
@@ -50,21 +57,60 @@ class ControladorPagos {
     return null;
   }
 
-  /// Pide confirmación y marca la parte como pagada en Firestore.
+  // =============================================
+  // ABONOS (pagar una parte o todo)
+  // =============================================
+
+  /// Convierte "1,250.50" o "1250,5" en número.
+  double? convertirMonto(String? texto) {
+    if (texto == null) return null;
+    final limpio = texto.trim().replaceAll(' ', '');
+    // Si trae coma y punto, la coma es de miles: "1,250.50"
+    final normal = limpio.contains('.')
+        ? limpio.replaceAll(',', '')
+        : limpio.replaceAll(',', '.');
+    return double.tryParse(normal);
+  }
+
+  /// Revisa el monto escrito. Devuelve el error o null si está bien.
+  String? validarAbono(String? texto, ModeloDeudor deudor, double? saldo) {
+    final abono = convertirMonto(texto);
+    if (abono == null || abono <= 0) return 'Escribe un monto válido';
+
+    final valor = ModeloDeudor.redondear(abono);
+    if (valor > deudor.restante) {
+      return 'Solo debes RD\$ ${deudor.restante.toStringAsFixed(2)}';
+    }
+    if (valor < deudor.minimoPermitido) {
+      return 'El abono mínimo es RD\$ ${deudor.minimoPermitido.toStringAsFixed(2)}';
+    }
+    if (saldo != null && saldo < valor) return 'Tu saldo no alcanza';
+    return null;
+  }
+
+  /// Pide confirmación y registra el abono en Firestore.
   /// Devuelve true si el pago se hizo.
   Future<bool> pagar(
     BuildContext contexto,
     ModeloCuenta cuenta,
     ModeloDeudor deudor,
+    double abono,
   ) async {
+    final completo = ModeloDeudor.redondear(abono) >= deudor.restante;
+    final queda = ModeloDeudor.redondear(deudor.restante - abono);
+
     final confirmar = await showDialog<bool>(
       context: contexto,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Confirmar pago'),
+        title: Text(completo ? 'Confirmar pago' : 'Confirmar abono'),
         content: Text(
-          '¿Pagar RD\$ ${deudor.monto.toStringAsFixed(2)} '
-          'de "${cuenta.titulo}"?',
+          completo
+              ? '¿Pagar RD\$ ${abono.toStringAsFixed(2)} '
+                  'de "${cuenta.titulo}"? Con esto terminas tu parte.'
+              : '¿Abonar RD\$ ${abono.toStringAsFixed(2)} '
+                  'a "${cuenta.titulo}"?\n'
+                  'Te quedarán RD\$ ${queda.toStringAsFixed(2)} por pagar.',
         ),
         actions: [
           TextButton(
@@ -73,7 +119,7 @@ class ControladorPagos {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Pagar'),
+            child: Text(completo ? 'Pagar' : 'Abonar'),
           ),
         ],
       ),
@@ -82,13 +128,22 @@ class ControladorPagos {
     if (confirmar != true || !contexto.mounted) return false;
 
     try {
-      // La transacción comprueba todo (cuenta, pago repetido, saldo)
+      // La transacción comprueba todo (cuenta, deuda, mínimo, saldo)
       // y mueve el dinero simulado en un solo paso.
-      await _servicio.pagarDeudor(cuenta.identificador, deudor.identificador);
+      await _servicio.pagarDeudor(
+        cuenta.identificador,
+        deudor.identificador,
+        abono,
+      );
 
       if (contexto.mounted) {
-        _avisar(contexto, 'Pago realizado con éxito',
-            color: TemaAplicacion.colorPagado);
+        _avisar(
+          contexto,
+          completo
+              ? '¡Listo! Pagaste tu parte completa'
+              : 'Abono realizado. Te faltan RD\$ ${queda.toStringAsFixed(2)}',
+          color: TemaAplicacion.colorPagado,
+        );
       }
       return true;
     } catch (e) {
@@ -98,6 +153,13 @@ class ControladorPagos {
         mensaje = 'Tu saldo no alcanza para pagar esto';
       } else if (error.contains('ya-pagado')) {
         mensaje = 'Esta parte ya estaba pagada';
+      } else if (error.contains('excede-deuda')) {
+        mensaje = 'El monto es mayor que lo que debes. '
+            'Puede que alguien haya abonado hace un momento';
+      } else if (error.contains('abono-minimo')) {
+        mensaje = 'El abono es menor que el mínimo permitido';
+      } else if (error.contains('puesto-ocupado')) {
+        mensaje = 'Esta parte ya la está pagando otra persona';
       } else if (error.contains('cuenta-no-existe')) {
         mensaje = 'Esta cuenta ya no existe';
       }

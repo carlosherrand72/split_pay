@@ -7,6 +7,7 @@ import '../controllers/payment_controller.dart';
 import '../models/bill_model.dart';
 import '../models/debtor_model.dart';
 import '../widgets/chip_estado.dart';
+import 'dashboard_view.dart' show formatearMonto;
 
 /// Carrusel con un QR real por persona. Se actualiza en tiempo real:
 /// cuando alguien paga, su tarjeta cambia a "Pagado" sola.
@@ -228,6 +229,16 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
               color: TemaAplicacion.colorPrimario,
             ),
           ),
+          // Si ya abonó una parte, el mismo QR sirve para el resto
+          if (deudor.estado == 'Parcial')
+            Text(
+              'Pagó ${formatearMonto(deudor.montoPagado)} · '
+              'faltan ${formatearMonto(deudor.restante)}',
+              style: TextStyle(
+                fontSize: 13,
+                color: TemaAplicacion.colorTextoSecundario,
+              ),
+            ),
           const SizedBox(height: 16),
           centro,
           const SizedBox(height: 12),
@@ -282,7 +293,10 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                   ),
                 ),
                 Text(
-                  'RD\$ ${deudor.monto.toStringAsFixed(2)}',
+                  deudor.estado == 'Parcial'
+                      ? '${formatearMonto(deudor.montoPagado)} de '
+                          '${formatearMonto(deudor.monto)}'
+                      : 'RD\$ ${deudor.monto.toStringAsFixed(2)}',
                   style: TextStyle(
                     fontSize: 13,
                     color: TemaAplicacion.colorTextoSecundario,
