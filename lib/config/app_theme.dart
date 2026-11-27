@@ -41,6 +41,10 @@ class TemaAplicacion {
   static const Color colorPendiente = Color(0xFF92400E);
   static Color get colorPendienteFondo =>
       _esOscuro ? const Color(0xFFFDE68A) : const Color(0xFFFEF3C7);
+  // Pago parcial (abonos): azul
+  static const Color colorParcial = Color(0xFF1E40AF);
+  static Color get colorParcialFondo =>
+      _esOscuro ? const Color(0xFFBFDBFE) : const Color(0xFFDBEAFE);
 
   // Forma común de botones y campos (esquinas de 12 px, como en Figma)
   static final BorderRadius bordeRedondeado = BorderRadius.circular(12);
@@ -143,6 +147,9 @@ class TemaAplicacion {
         filled: true,
         fillColor: colorSuperficie,
         hintStyle: TextStyle(color: colorTextoSecundarioTema),
+        // Texto de ayuda y etiqueta con el mismo gris legible del resto
+        helperStyle: TextStyle(color: colorTextoSecundarioTema, fontSize: 12),
+        labelStyle: TextStyle(color: colorTextoSecundarioTema),
         prefixIconColor: colorTextoSecundarioTema,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,

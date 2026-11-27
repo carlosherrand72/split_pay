@@ -5,6 +5,7 @@ import '../controllers/payment_controller.dart';
 import '../models/bill_model.dart';
 import '../models/debtor_model.dart';
 import '../widgets/chip_estado.dart';
+import 'dashboard_view.dart' show formatearMonto;
 
 /// Pantalla de pago: muestra lo que debes según el QR escaneado.
 class VistaPagarCuenta extends StatefulWidget {
@@ -19,6 +20,22 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
   CodigoPago? _codigo;
   Future<ModeloCuenta?>? _futuroCuenta;
   bool _pagando = false;
+
+  // Campo "¿Cuánto vas a pagar?"
+  final _claveFormulario = GlobalKey<FormState>();
+  final _controladorMonto = TextEditingController();
+  bool _montoListo = false; // para llenarlo una sola vez
+
+  @override
+  void dispose() {
+    _controladorMonto.dispose();
+    super.dispose();
+  }
+
+  /// 600.0 -> "600"   |   612.5 -> "612.50"
+  String _textoMonto(double valor) => valor == valor.roundToDouble()
+      ? valor.toStringAsFixed(0)
+      : valor.toStringAsFixed(2);
 
   @override
   void didChangeDependencies() {
@@ -114,17 +131,32 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
     );
   }
 
-  /// Tarjeta con los datos del pago y el botón para pagar.
+  /// Tarjeta con los datos del pago, el monto a pagar y el botón.
   Widget _detalle(BuildContext contexto, ModeloCuenta cuenta,
       ModeloDeudor deudor, double? saldo) {
-    final yaPagado = deudor.estado == 'Pagado';
-    final insuficiente = saldo != null && saldo < deudor.monto;
+    final yaPagado = deudor.estaPagado;
+    // Si otra persona ya empezó a pagar este puesto, no se puede usar
+    final ocupado =
+        !yaPagado && _controladorPagos.esPuestoDeOtro(cuenta, deudor);
+    final bloqueado = yaPagado || ocupado;
     final cobrador =
         cuenta.creadorNombre.isNotEmpty ? cuenta.creadorNombre : 'Otro usuario';
+
+    // La primera vez proponemos pagar todo lo que falta
+    if (!_montoListo && !yaPagado) {
+      _controladorMonto.text = _textoMonto(deudor.restante);
+      _montoListo = true;
+    }
+
+    final abono = _controladorPagos.convertirMonto(_controladorMonto.text);
+    final esTodo = abono != null &&
+        ModeloDeudor.redondear(abono) >= deudor.restante;
+    final insuficiente = saldo != null && abono != null && saldo < abono;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // ── Lo que debe ──
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -151,18 +183,40 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
               ),
               const SizedBox(height: 20),
               Text(
-                'Tu parte',
+                deudor.montoPagado > 0 && !yaPagado ? 'Te falta' : 'Tu parte',
                 style: TextStyle(color: TemaAplicacion.colorTextoSecundario),
               ),
               const SizedBox(height: 4),
               Text(
-                'RD\$ ${deudor.monto.toStringAsFixed(2)}',
+                formatearMonto(yaPagado ? deudor.monto : deudor.restante),
                 style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                   color: TemaAplicacion.colorTextoPrimario,
                 ),
               ),
+              // Progreso si ya hizo abonos
+              if (deudor.montoPagado > 0 && !yaPagado) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: deudor.montoPagado / deudor.monto,
+                    minHeight: 8,
+                    backgroundColor: TemaAplicacion.colorAzulSuave,
+                    color: TemaAplicacion.colorPrimario,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Ya pagaste ${formatearMonto(deudor.montoPagado)} '
+                  'de ${formatearMonto(deudor.monto)}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: TemaAplicacion.colorTextoSecundario,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               ChipEstado(estado: deudor.estado),
             ],
@@ -204,7 +258,7 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
                 style: TextStyle(color: TemaAplicacion.colorTextoSecundario),
               ),
               Text(
-                saldo == null ? '...' : 'RD\$ ${saldo.toStringAsFixed(2)}',
+                saldo == null ? '...' : formatearMonto(saldo),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: insuficiente
@@ -215,14 +269,75 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
             ],
           ),
         ),
-        const SizedBox(height: 28),
+
+        if (ocupado) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Esta parte ya la está pagando ${deudor.nombre}. '
+            'Pide al que cobra el QR de tu parte.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: TemaAplicacion.colorTextoSecundario),
+          ),
+        ],
+
+        // ── ¿Cuánto vas a pagar? ──
+        if (!bloqueado) ...[
+          const SizedBox(height: 20),
+          Text(
+            '¿Cuánto vas a pagar?',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: TemaAplicacion.colorTextoPrimario,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final opcion in _opcionesRapidas(deudor))
+                ChoiceChip(
+                  label: Text(opcion.etiqueta),
+                  selected: abono != null &&
+                      ModeloDeudor.redondear(abono) == opcion.monto,
+                  onSelected: _pagando
+                      ? null
+                      : (_) => setState(() =>
+                          _controladorMonto.text = _textoMonto(opcion.monto)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Form(
+            key: _claveFormulario,
+            child: TextFormField(
+              controller: _controladorMonto,
+              enabled: !_pagando,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}), // actualiza el botón
+              validator: (texto) =>
+                  _controladorPagos.validarAbono(texto, deudor, saldo),
+              decoration: InputDecoration(
+                labelText: 'Monto (RD\$)',
+                helperText: 'Mínimo ${formatearMonto(deudor.minimoPermitido)}'
+                    ' · máximo ${formatearMonto(deudor.restante)}',
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 24),
         ElevatedButton(
-          onPressed: yaPagado || insuficiente || _pagando
+          onPressed: bloqueado || _pagando
               ? null
               : () async {
+                  if (!_claveFormulario.currentState!.validate()) return;
+                  final monto =
+                      _controladorPagos.convertirMonto(_controladorMonto.text)!;
                   setState(() => _pagando = true);
-                  final pagado =
-                      await _controladorPagos.pagar(contexto, cuenta, deudor);
+                  final pagado = await _controladorPagos.pagar(
+                      contexto, cuenta, deudor, monto);
                   if (!mounted) return;
                   setState(() => _pagando = false);
                   if (pagado) Navigator.pop(context);
@@ -236,12 +351,31 @@ class _EstadoVistaPagarCuenta extends State<VistaPagarCuenta> {
                 )
               : Text(yaPagado
                   ? 'Esta parte ya está pagada'
-                  : insuficiente
-                      ? 'Saldo insuficiente'
-                      : 'Pagar RD\$ ${deudor.monto.toStringAsFixed(2)}'),
+                  : ocupado
+                      ? 'Parte de otra persona'
+                  : abono == null
+                      ? 'Escribe un monto'
+                      : esTodo
+                          ? 'Pagar todo ${formatearMonto(abono)}'
+                          : 'Abonar ${formatearMonto(abono)}'),
         ),
       ],
     );
+  }
+
+  /// Botones rápidos: 25 %, 50 % y "Todo" (solo los que cumplen el mínimo).
+  List<({String etiqueta, double monto})> _opcionesRapidas(
+      ModeloDeudor deudor) {
+    final falta = deudor.restante;
+    final opciones = <({String etiqueta, double monto})>[];
+    for (final porcentaje in [25, 50]) {
+      final monto = ModeloDeudor.redondear(falta * porcentaje / 100);
+      if (monto >= ModeloDeudor.abonoMinimo && monto < falta) {
+        opciones.add((etiqueta: '$porcentaje %', monto: monto));
+      }
+    }
+    opciones.add((etiqueta: 'Todo', monto: falta));
+    return opciones;
   }
 
   /// Mensaje centrado con ícono (sin código o cuenta no encontrada).

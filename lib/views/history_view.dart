@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../controllers/bill_controller.dart';
 import '../models/bill_model.dart';
+import '../widgets/chip_estado.dart';
+import 'dashboard_view.dart' show formatearMonto;
 
 class VistaHistorial extends StatelessWidget {
   const VistaHistorial({super.key});
@@ -235,30 +237,12 @@ class VistaHistorial extends StatelessWidget {
                             ),
                             title: Text(deudor.nombre),
                             subtitle: Text(
-                              'RD\$ ${deudor.monto.toStringAsFixed(2)}',
+                              deudor.estado == 'Parcial'
+                                  ? '${formatearMonto(deudor.montoPagado)} de '
+                                      '${formatearMonto(deudor.monto)}'
+                                  : 'RD\$ ${deudor.monto.toStringAsFixed(2)}',
                             ),
-                            trailing: Chip(
-                              label: Text(
-                                deudor.estado,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: deudor.estado == 'Pagado'
-                                      ? esModoOscuro
-                                          ? const Color(0xFF86EFAC)
-                                          : Colors.green.shade800
-                                      : esModoOscuro
-                                          ? const Color(0xFFFCD34D)
-                                          : Colors.orange.shade800,
-                                ),
-                              ),
-                              backgroundColor: esModoOscuro
-                                  ? deudor.estado == 'Pagado'
-                                      ? const Color(0xFF064E3B)
-                                      : const Color(0xFF451A03)
-                                  : deudor.estado == 'Pagado'
-                                      ? Colors.green.shade100
-                                      : Colors.orange.shade100,
-                            ),
+                            trailing: ChipEstado(estado: deudor.estado),
                           );
                         }).toList(),
                       ),
