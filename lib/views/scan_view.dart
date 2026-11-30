@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../config/app_theme.dart';
@@ -58,7 +59,19 @@ class _EstadoVistaEscanear extends State<VistaEscanear> {
         content: TextField(
           controller: controlador,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'splitpay:...'),
+          enableInteractiveSelection: true,
+          decoration: InputDecoration(
+            hintText: 'splitpay:...',
+            // Botón propio: no depende del menú de pegar del teclado
+            suffixIcon: IconButton(
+              tooltip: 'Pegar',
+              icon: const Icon(Icons.content_paste),
+              onPressed: () async {
+                final datos = await Clipboard.getData(Clipboard.kTextPlain);
+                if (datos?.text != null) controlador.text = datos!.text!;
+              },
+            ),
+          ),
         ),
         actions: [
           TextButton(
@@ -75,7 +88,9 @@ class _EstadoVistaEscanear extends State<VistaEscanear> {
     controlador.dispose();
     if (texto != null && mounted) {
       _ultimoInvalido = null;
-      _abrirPago(texto);
+      // Si pegaron un mensaje completo, buscamos solo el código dentro
+      final encontrado = RegExp(r'splitpay:[^\s:]+:[^\s:]+').firstMatch(texto);
+      _abrirPago(encontrado?.group(0) ?? texto);
     }
   }
 
