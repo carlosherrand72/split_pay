@@ -14,9 +14,7 @@ class VistaHistorial extends StatelessWidget {
     final controladorCuentas = ControladorCuentas();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Historial de Cuentas'),
-      ),
+      appBar: AppBar(title: const Text('Historial de Cuentas')),
       body: StreamBuilder<List<ModeloCuenta>>(
         stream: controladorCuentas.obtenerCuentasStream(),
         builder: (contexto, snapshot) {
@@ -38,22 +36,25 @@ class VistaHistorial extends StatelessWidget {
           }
 
           final cuentas = snapshot.data ?? [];
-          final esModoOscuro =
-              Theme.of(contexto).brightness == Brightness.dark;
+          final esModoOscuro = Theme.of(contexto).brightness == Brightness.dark;
 
           if (cuentas.isEmpty) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.history,
-                      size: 64, color: TemaAplicacion.colorTextoSecundario),
+                  Icon(
+                    Icons.history,
+                    size: 64,
+                    color: TemaAplicacion.colorTextoSecundario,
+                  ),
                   SizedBox(height: 16),
                   Text(
                     'No hay registros aún',
                     style: TextStyle(
-                        fontSize: 18,
-                        color: TemaAplicacion.colorTextoSecundario),
+                      fontSize: 18,
+                      color: TemaAplicacion.colorTextoSecundario,
+                    ),
                   ),
                 ],
               ),
@@ -65,7 +66,6 @@ class VistaHistorial extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Resumen general
                 Card(
                   elevation: 0,
                   color: esModoOscuro
@@ -103,7 +103,6 @@ class VistaHistorial extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
 
-                // Tabla de datos almacenados
                 Text(
                   'Detalle de Registros',
                   style: TextStyle(
@@ -114,7 +113,6 @@ class VistaHistorial extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
 
-                // Tabla con DataTable
                 Card(
                   elevation: 1,
                   shape: RoundedRectangleBorder(
@@ -129,31 +127,43 @@ class VistaHistorial extends StatelessWidget {
                       ),
                       columns: const [
                         DataColumn(
-                          label: Text('Título',
-                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: Text(
+                            'Título',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                         DataColumn(
-                          label: Text('Monto Total',
-                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: Text(
+                            'Monto Total',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           numeric: true,
                         ),
                         DataColumn(
-                          label: Text('Participantes',
-                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: Text(
+                            'Participantes',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           numeric: true,
                         ),
                         DataColumn(
-                          label: Text('Pagados',
-                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: Text(
+                            'Pagados',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           numeric: true,
                         ),
                         DataColumn(
-                          label: Text('Fecha',
-                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: Text(
+                            'Fecha',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                         DataColumn(
-                          label: Text('Acciones',
-                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: Text(
+                            'Acciones',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ],
                       rows: cuentas.map((cuenta) {
@@ -163,46 +173,55 @@ class VistaHistorial extends StatelessWidget {
                         final fecha =
                             '${cuenta.fechaCreacion.day}/${cuenta.fechaCreacion.month}/${cuenta.fechaCreacion.year}';
 
-                        return DataRow(cells: [
-                          DataCell(Text(cuenta.titulo)),
-                          DataCell(Text(
-                            'RD\$ ${cuenta.montoTotal.toStringAsFixed(2)}',
-                          )),
-                          DataCell(Text('${cuenta.deudores.length}')),
-                          DataCell(
-                            Text(
-                              '$pagados/${cuenta.deudores.length}',
-                              style: TextStyle(
-                                color: pagados == cuenta.deudores.length
-                                    ? esModoOscuro
-                                        ? const Color(0xFF86EFAC)
-                                        : Colors.green
-                                    : esModoOscuro
-                                        ? const Color(0xFFFCD34D)
-                                        : Colors.orange,
-                                fontWeight: FontWeight.bold,
+                        return DataRow(
+                          cells: [
+                            DataCell(Text(cuenta.titulo)),
+                            DataCell(
+                              Text(
+                                'RD\$ ${cuenta.montoTotal.toStringAsFixed(2)}',
                               ),
                             ),
-                          ),
-                          DataCell(Text(fecha)),
-                          DataCell(
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline,
-                                  color: Colors.red, size: 20),
-                              onPressed: () {
-                                _confirmarEliminacion(
-                                    contexto, cuenta, controladorCuentas);
-                              },
+                            DataCell(Text('${cuenta.deudores.length}')),
+                            DataCell(
+                              Text(
+                                '$pagados/${cuenta.deudores.length}',
+                                style: TextStyle(
+                                  color: pagados == cuenta.deudores.length
+                                      ? esModoOscuro
+                                            ? const Color(0xFF86EFAC)
+                                            : Colors.green
+                                      : esModoOscuro
+                                      ? const Color(0xFFFCD34D)
+                                      : Colors.orange,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
-                          ),
-                        ]);
+                            DataCell(Text(fecha)),
+                            DataCell(
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.red,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  _confirmarEliminacion(
+                                    contexto,
+                                    cuenta,
+                                    controladorCuentas,
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        );
                       }).toList(),
                     ),
                   ),
                 ),
                 const SizedBox(height: 20),
 
-                // Lista expandible con detalles de deudores
                 Text(
                   'Detalles por Cuenta',
                   style: TextStyle(
@@ -213,40 +232,44 @@ class VistaHistorial extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
 
-                ...cuentas.map((cuenta) => Card(
-                      elevation: 1,
-                      margin: const EdgeInsets.only(bottom: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                ...cuentas.map(
+                  (cuenta) => Card(
+                    elevation: 1,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ExpansionTile(
+                      leading: CircleAvatar(
+                        backgroundColor: TemaAplicacion.colorAzulSuave,
+                        child: Icon(
+                          Icons.restaurant,
+                          color: TemaAplicacion.colorPrimario,
+                        ),
                       ),
-                      child: ExpansionTile(
-                        leading: CircleAvatar(
-                          backgroundColor: TemaAplicacion.colorAzulSuave,
-                          child: Icon(Icons.restaurant,
-                              color: TemaAplicacion.colorPrimario),
-                        ),
-                        title: Text(cuenta.titulo),
-                        subtitle: Text(
-                          'RD\$ ${cuenta.montoTotal.toStringAsFixed(2)}',
-                        ),
-                        children: cuenta.deudores.map((deudor) {
-                          return ListTile(
-                            leading: CircleAvatar(
-                              radius: 16,
-                              child: Text(deudor.nombre[0]),
-                            ),
-                            title: Text(deudor.nombre),
-                            subtitle: Text(
-                              deudor.estado == 'Parcial'
-                                  ? '${formatearMonto(deudor.montoPagado)} de '
+                      title: Text(cuenta.titulo),
+                      subtitle: Text(
+                        'RD\$ ${cuenta.montoTotal.toStringAsFixed(2)}',
+                      ),
+                      children: cuenta.deudores.map((deudor) {
+                        return ListTile(
+                          leading: CircleAvatar(
+                            radius: 16,
+                            child: Text(deudor.nombre[0]),
+                          ),
+                          title: Text(deudor.nombre),
+                          subtitle: Text(
+                            deudor.estado == 'Parcial'
+                                ? '${formatearMonto(deudor.montoPagado)} de '
                                       '${formatearMonto(deudor.monto)}'
-                                  : 'RD\$ ${deudor.monto.toStringAsFixed(2)}',
-                            ),
-                            trailing: ChipEstado(estado: deudor.estado),
-                          );
-                        }).toList(),
-                      ),
-                    )),
+                                : 'RD\$ ${deudor.monto.toStringAsFixed(2)}',
+                          ),
+                          trailing: ChipEstado(estado: deudor.estado),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
               ],
             ),
           );
@@ -272,10 +295,7 @@ class VistaHistorial extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           valor,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         Text(
           etiqueta,
@@ -317,8 +337,10 @@ class VistaHistorial extends StatelessWidget {
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Eliminar',
-                style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Eliminar',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),

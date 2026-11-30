@@ -4,10 +4,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/firebase_service.dart';
 
+/// Validaciones y flujo de registro, inicio de sesión y verificación de correo.
 class ControladorAutenticacion {
   final ServicioFirebase _servicio = ServicioFirebase();
 
-  // Validar formato de correo electrónico
   String? validarCorreo(String? valor) {
     if (valor == null || valor.isEmpty) {
       return 'El correo es obligatorio';
@@ -19,7 +19,6 @@ class ControladorAutenticacion {
     return null;
   }
 
-  // Validar contraseña
   String? validarContrasena(String? valor) {
     if (valor == null || valor.isEmpty) {
       return 'La contraseña es obligatoria';
@@ -30,9 +29,6 @@ class ControladorAutenticacion {
     return null;
   }
 
-  // =============================================
-  // REGISTRO de nuevo usuario (Firebase Auth)
-  // =============================================
   Future<bool> registrarUsuario(
     BuildContext contexto,
     String nombre,
@@ -40,21 +36,16 @@ class ControladorAutenticacion {
     String contrasena,
   ) async {
     try {
-      // Crear usuario en Firebase Auth
       final user = await _servicio.registrarConCorreo(correo, contrasena);
 
       if (user != null) {
-        // Actualizar el displayName en Firebase Auth
         await user.updateDisplayName(nombre);
 
-        // Guardar datos del usuario en Firestore
         await _servicio.guardarUsuarioEnFirestore(user.uid, nombre, correo);
 
-        // Enviar el enlace de verificación al correo
         await _servicio.enviarCorreoVerificacion();
 
-        // Guardar datos en SharedPreferences
-        // (la sesión se marca activa solo cuando verifique el correo)
+        // La sesión se marca activa solo cuando verifique el correo
         await _servicio.guardarUltimoCorreo(correo);
         await _servicio.guardarNombreUsuario(nombre);
 
@@ -104,16 +95,12 @@ class ControladorAutenticacion {
     }
   }
 
-  // =============================================
-  // INICIAR SESIÓN con correo (Firebase Auth real)
-  // =============================================
   Future<void> iniciarSesionConCorreo(
     BuildContext contexto,
     String correo,
     String contrasena,
   ) async {
     try {
-      // Autenticar con Firebase Auth
       final user = await _servicio.iniciarSesionConCorreo(correo, contrasena);
 
       if (user != null) {
@@ -126,12 +113,10 @@ class ControladorAutenticacion {
           return;
         }
 
-        // Obtener nombre del usuario desde Firestore
         final datos = await _servicio.obtenerDatosUsuario(user.uid);
         final nombre =
             datos?['nombre'] ?? user.displayName ?? correo.split('@').first;
 
-        // Guardar datos en SharedPreferences
         await _servicio.guardarSesionActiva(true);
         await _servicio.guardarUltimoCorreo(correo);
         await _servicio.guardarNombreUsuario(nombre);
@@ -189,7 +174,6 @@ class ControladorAutenticacion {
     }
   }
 
-  // Iniciar sesión con Google (Firebase Auth)
   Future<void> iniciarSesionConGoogle(BuildContext contexto) async {
     try {
       final user = await _servicio.iniciarSesionConGoogle();
@@ -202,6 +186,7 @@ class ControladorAutenticacion {
           user.email?.split('@').first ??
           'Usuario';
 
+      // Primera vez con Google: le creamos su documento en Firestore
       if (datos == null) {
         await _servicio.guardarUsuarioEnFirestore(
           user.uid,
@@ -274,9 +259,7 @@ class ControladorAutenticacion {
     }
   }
 
-  // Cerrar sesión
   Future<void> cerrarSesion(BuildContext contexto) async {
-    // Mostrar diálogo de confirmación
     final confirmar = await showDialog<bool>(
       context: contexto,
       builder: (ctx) => AlertDialog(
@@ -310,12 +293,7 @@ class ControladorAutenticacion {
     }
   }
 
-  // =============================================
-  // RECUPERAR CONTRASEÑA
-  // =============================================
-
-  /// Envía el enlace de recuperación al correo.
-  /// Devuelve null si salió bien, o un mensaje de error para mostrar.
+  // Devuelve null si salió bien, o el mensaje de error para mostrar.
   Future<String?> enviarRecuperacion(String correo) async {
     try {
       await _servicio.enviarRecuperacionContrasena(correo.trim());
@@ -336,24 +314,17 @@ class ControladorAutenticacion {
     }
   }
 
-  // Verificar si hay sesión activa
+  // Hay sesión si Firebase tiene usuario, verificó el correo y la marcamos en el teléfono.
   Future<bool> verificarSesion() async {
-    // Verificar Firebase Auth, correo verificado y SharedPreferences
     final firebaseUser = _servicio.obtenerUsuarioActual();
     final sesionLocal = await _servicio.haySesionActiva();
     return firebaseUser != null && firebaseUser.emailVerified && sesionLocal;
   }
 
-  // =============================================
-  // VERIFICACIÓN DE CORREO
-  // =============================================
-
-  // Correo del usuario actual (para mostrarlo en pantalla)
   String correoActual() {
     return _servicio.obtenerUsuarioActual()?.email ?? '';
   }
 
-  // Reenviar el enlace de verificación
   Future<void> reenviarVerificacion(BuildContext contexto) async {
     try {
       await _servicio.enviarCorreoVerificacion();
@@ -373,7 +344,6 @@ class ControladorAutenticacion {
     }
   }
 
-  // Revisar si ya verificó; si sí, abrir sesión y entrar al Dashboard
   Future<void> comprobarVerificacion(BuildContext contexto) async {
     final verificado = await _servicio.correoVerificado();
 
@@ -399,7 +369,6 @@ class ControladorAutenticacion {
     }
   }
 
-  // Salir de la pantalla de verificación (cerrar sesión sin preguntar)
   Future<void> salirDeVerificacion(BuildContext contexto) async {
     await _servicio.cerrarSesionAuth();
     await _servicio.limpiarDatosLocales();

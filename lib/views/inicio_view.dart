@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../widgets/logo_splitpay.dart';
 
-/// Pantalla de bienvenida (mockup "01 · Inicio").
+/// Pantalla de bienvenida.
 class VistaInicio extends StatelessWidget {
   const VistaInicio({super.key});
 
@@ -13,7 +13,6 @@ class VistaInicio extends StatelessWidget {
       backgroundColor: TemaAplicacion.colorMarino,
       body: Stack(
         children: [
-          // Círculos decorativos del fondo
           Positioned(
             right: -120,
             top: 80,
@@ -22,10 +21,13 @@ class VistaInicio extends StatelessWidget {
           Positioned(
             left: -90,
             bottom: 140,
-            child: _circuloDecorativo(220, TemaAplicacion.colorPrimarioClaro, 0.14),
+            child: _circuloDecorativo(
+              220,
+              TemaAplicacion.colorPrimarioClaro,
+              0.14,
+            ),
           ),
 
-          // Contenido
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -64,7 +66,8 @@ class VistaInicio extends StatelessWidget {
                         ),
                       ),
                       ElevatedButton(
-                        onPressed: () => Navigator.pushReplacementNamed(contexto, '/login'),
+                        onPressed: () =>
+                            Navigator.pushReplacementNamed(contexto, '/login'),
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -78,7 +81,10 @@ class VistaInicio extends StatelessWidget {
                       const Text(
                         'Desarrollo Móvil · PUCMM',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: Color(0xFFA9B6CF)),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFA9B6CF),
+                        ),
                       ),
                     ],
                   ),

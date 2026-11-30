@@ -42,7 +42,6 @@ class _EstadoVistaVerificarCorreo extends State<VistaVerificarCorreo> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Ícono
                   Center(
                     child: Container(
                       width: 72,
@@ -81,7 +80,6 @@ class _EstadoVistaVerificarCorreo extends State<VistaVerificarCorreo> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Pasos
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -92,11 +90,20 @@ class _EstadoVistaVerificarCorreo extends State<VistaVerificarCorreo> {
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Paso(numero: '1', texto: 'Abre tu bandeja de entrada (revisa también Spam)'),
+                        _Paso(
+                          numero: '1',
+                          texto: 'Abre tu bandeja de entrada (revisa también Spam)',
+                        ),
                         SizedBox(height: 10),
-                        _Paso(numero: '2', texto: 'Toca el enlace del correo de SplitPay'),
+                        _Paso(
+                          numero: '2',
+                          texto: 'Toca el enlace del correo de SplitPay',
+                        ),
                         SizedBox(height: 10),
-                        _Paso(numero: '3', texto: 'Vuelve aquí y toca "Ya verifiqué"'),
+                        _Paso(
+                          numero: '3',
+                          texto: 'Vuelve aquí y toca "Ya verifiqué"',
+                        ),
                       ],
                     ),
                   ),
@@ -137,7 +144,6 @@ class _EstadoVistaVerificarCorreo extends State<VistaVerificarCorreo> {
   }
 }
 
-/// Un paso numerado de las instrucciones.
 class _Paso extends StatelessWidget {
   final String numero;
   final String texto;

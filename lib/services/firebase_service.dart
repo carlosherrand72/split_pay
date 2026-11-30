@@ -10,16 +10,12 @@ import '../models/debtor_model.dart';
 import '../models/movement_model.dart';
 import '../models/user_model.dart';
 
+/// Todo lo que habla con Firebase (Auth y Firestore) y con SharedPreferences.
 class ServicioFirebase {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
 
-  // =============================================
-  // AUTENTICACIÓN (Firebase Auth)
-  // =============================================
-
-  // Registrar nuevo usuario con correo y contraseña
   Future<User?> registrarConCorreo(String correo, String contrasena) async {
     final credencial = await _auth.createUserWithEmailAndPassword(
       email: correo,
@@ -28,7 +24,6 @@ class ServicioFirebase {
     return credencial.user;
   }
 
-  // Iniciar sesión con correo y contraseña
   Future<User?> iniciarSesionConCorreo(String correo, String contrasena) async {
     final credencial = await _auth.signInWithEmailAndPassword(
       email: correo,
@@ -37,8 +32,8 @@ class ServicioFirebase {
     return credencial.user;
   }
 
-  // Iniciar sesión con Google y autenticar la cuenta en Firebase Auth.
   Future<User?> iniciarSesionConGoogle() async {
+    // En web se abre la ventana de Google; en el celular usamos google_sign_in.
     if (kIsWeb) {
       final credencial = await _auth.signInWithPopup(GoogleAuthProvider());
       return credencial.user;
@@ -73,25 +68,22 @@ class ServicioFirebase {
     return credencialFirebase.user;
   }
 
-  // Enviar el enlace de verificación al correo del usuario actual
   Future<void> enviarCorreoVerificacion() async {
     await _auth.setLanguageCode('es'); // correo en español
     await _auth.currentUser?.sendEmailVerification();
   }
 
-  // Recargar el usuario desde Firebase y devolver si ya verificó su correo
   Future<bool> correoVerificado() async {
     await _auth.currentUser?.reload();
     return _auth.currentUser?.emailVerified ?? false;
   }
 
-  // Enviar el enlace para crear una contraseña nueva (recuperar contraseña)
   Future<void> enviarRecuperacionContrasena(String correo) async {
     await _auth.setLanguageCode('es'); // correo en español
     await _auth.sendPasswordResetEmail(email: correo);
   }
 
-  // ¿El usuario entró solo con Google? (entonces no tiene contraseña propia)
+  // Si entró solo con Google, no tiene contraseña propia que cambiar.
   bool entroSoloConGoogle() {
     final proveedores = _auth.currentUser?.providerData ?? [];
     final tieneGoogle = proveedores.any((p) => p.providerId == 'google.com');
@@ -99,7 +91,6 @@ class ServicioFirebase {
     return tieneGoogle && !tieneContrasena;
   }
 
-  // Cerrar sesión de Firebase Auth
   Future<void> cerrarSesionAuth() async {
     await _auth.signOut();
     if (!kIsWeb) {
@@ -107,12 +98,11 @@ class ServicioFirebase {
     }
   }
 
-  // Obtener usuario actual
   User? obtenerUsuarioActual() {
     return _auth.currentUser;
   }
 
-  // Guardar datos del usuario en Firestore
+  // Cada usuario nuevo empieza con RD$ 5,450 de saldo simulado.
   Future<void> guardarUsuarioEnFirestore(
     String uid,
     String nombre,
@@ -126,7 +116,6 @@ class ServicioFirebase {
     });
   }
 
-  // Obtener datos del usuario desde Firestore
   Future<Map<String, dynamic>?> obtenerDatosUsuario(String uid) async {
     final doc = await _firestore.collection('usuarios').doc(uid).get();
     if (doc.exists) {
@@ -135,11 +124,6 @@ class ServicioFirebase {
     return null;
   }
 
-  // =============================================
-  // PERFIL DEL USUARIO
-  // =============================================
-
-  /// Datos del usuario en tiempo real (nombre, correo, saldo y fecha).
   Stream<ModeloUsuario?> escucharPerfil() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value(null);
@@ -151,25 +135,19 @@ class ServicioFirebase {
         .map((doc) => doc.exists ? ModeloUsuario.fromFirestore(doc) : null);
   }
 
-  /// Cambia el nombre en los tres lugares donde vive:
-  /// Firestore, Firebase Auth y el teléfono (SharedPreferences).
+  // El nombre vive en Firestore, en Auth y en el teléfono; lo cambiamos en los tres.
   Future<void> actualizarNombre(String nombre) async {
     final user = _auth.currentUser;
     if (user == null) throw Exception('sin-sesion');
 
-    await _firestore
-        .collection('usuarios')
-        .doc(user.uid)
-        .set({'nombre': nombre}, SetOptions(merge: true));
+    await _firestore.collection('usuarios').doc(user.uid).set({
+      'nombre': nombre,
+    }, SetOptions(merge: true));
     await user.updateDisplayName(nombre);
     await guardarNombreUsuario(nombre);
   }
 
-  // =============================================
-  // CRUD DE CUENTAS (Firestore)
-  // =============================================
-
-  // CREAR - Guardar una nueva cuenta, marcada con el uid de su dueño
+  // CRUD - Crear. Guardamos quién la creó y su nombre para mostrarlo al que paga.
   Future<String> crearCuenta(ModeloCuenta cuenta) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) {
@@ -177,17 +155,14 @@ class ServicioFirebase {
     }
     final datos = cuenta.toMap();
     datos['creadorUid'] = uid;
-    // Guardamos el nombre de quien cobra para mostrarlo a quien paga
     datos['creadorNombre'] = await _nombreDelUsuarioActual();
     final docRef = await _firestore.collection('cuentas').add(datos);
     return docRef.id;
   }
 
-  /// uid de quien tiene la sesión abierta (null si nadie).
   String? get uidActual => _auth.currentUser?.uid;
 
-  /// Nombre de quien está usando la app. Primero Firestore (es la fuente
-  /// real y no se mezcla entre cuentas), luego Auth y por último el teléfono.
+  // Buscamos primero en Firestore porque el teléfono lo pueden usar varias cuentas.
   Future<String> _nombreDelUsuarioActual() async {
     final user = _auth.currentUser;
     if (user != null) {
@@ -204,8 +179,8 @@ class ServicioFirebase {
     return await obtenerNombreUsuario() ?? 'Usuario';
   }
 
-  /// Las cuentas creadas antes de guardar el nombre no lo tienen.
-  /// Se lo ponemos una vez, desde el dueño, para que quien paga lo vea.
+  // Las cuentas creadas antes de guardar el nombre del cobrador no lo tienen;
+  // se lo ponemos una sola vez.
   Future<void> completarNombreEnMisCuentas() async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
@@ -231,7 +206,7 @@ class ServicioFirebase {
     }
   }
 
-  // LEER - Solo las cuentas del usuario que inició sesión (tiempo real)
+  // CRUD - Leer. Solo las cuentas del usuario, en tiempo real.
   Stream<List<ModeloCuenta>> obtenerCuentas() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value([]);
@@ -251,7 +226,6 @@ class ServicioFirebase {
         });
   }
 
-  // LEER - Obtener una cuenta por ID
   Future<ModeloCuenta?> obtenerCuentaPorId(String id) async {
     final doc = await _firestore.collection('cuentas').doc(id).get();
     if (doc.exists) {
@@ -260,7 +234,6 @@ class ServicioFirebase {
     return null;
   }
 
-  // LEER - Escuchar una sola cuenta en tiempo real (carrusel de QR)
   Stream<ModeloCuenta?> escucharCuenta(String id) {
     return _firestore
         .collection('cuentas')
@@ -269,14 +242,12 @@ class ServicioFirebase {
         .map((doc) => doc.exists ? ModeloCuenta.fromFirestore(doc) : null);
   }
 
-  // ACTUALIZAR - Modificar una cuenta existente
+  // CRUD - Actualizar. El dueño de la cuenta no cambia al editarla.
   Future<void> actualizarCuenta(String id, ModeloCuenta cuenta) async {
-    // El dueño de la cuenta nunca cambia al editarla
     final datos = cuenta.toMap()..remove('creadorUid');
     await _firestore.collection('cuentas').doc(id).update(datos);
   }
 
-  // SALDO SIMULADO - escuchar el saldo del usuario en tiempo real
   Stream<double> escucharSaldo() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value(0);
@@ -287,8 +258,8 @@ class ServicioFirebase {
         .map((doc) => (doc.data()?['saldoSimulado'] ?? 5450.0).toDouble());
   }
 
-  // PAGAR - Marca la parte como pagada y mueve el saldo, todo junto.
-  // Una transacción hace que o se hagan todos los cambios o ninguno.
+  // Usamos una transacción: o se guardan todos los cambios o ninguno.
+  // Si dos personas pagan a la vez, la segunda ve los datos ya actualizados.
   Future<void> pagarDeudor(
     String cuentaId,
     String deudorId,
@@ -302,17 +273,17 @@ class ServicioFirebase {
 
     final cuentaRef = _firestore.collection('cuentas').doc(cuentaId);
     final pagadorRef = _firestore.collection('usuarios').doc(uid);
-    // Nombre real del que paga, por si el puesto se llama "Persona N"
     final nombrePagador = await _nombreDelUsuarioActual();
 
     await _firestore.runTransaction((tx) async {
-      // 1. Leer la cuenta y comprobar que se puede pagar
+      // Validamos con los datos leídos dentro de la transacción, no con los de la pantalla
       final cuentaDoc = await tx.get(cuentaRef);
       if (!cuentaDoc.exists) throw Exception('cuenta-no-existe');
       final cuenta = ModeloCuenta.fromFirestore(cuentaDoc);
 
-      final indice =
-          cuenta.deudores.indexWhere((d) => d.identificador == deudorId);
+      final indice = cuenta.deudores.indexWhere(
+        (d) => d.identificador == deudorId,
+      );
       if (indice == -1) throw Exception('cuenta-no-existe');
       final deudor = cuenta.deudores[indice];
       if (deudor.estaPagado) throw Exception('ya-pagado');
@@ -321,19 +292,14 @@ class ServicioFirebase {
         throw Exception('puesto-ocupado');
       }
 
-      // 2. Validar el abono contra lo que falta (leído AHORA, dentro de
-      //    la transacción: si otro abonó hace un segundo, ya lo vemos)
       if (abono > deudor.restante) throw Exception('excede-deuda');
       if (abono < deudor.minimoPermitido) throw Exception('abono-minimo');
 
-      // 3. Comprobar que el saldo alcanza
       final pagadorDoc = await tx.get(pagadorRef);
-      final saldo =
-          (pagadorDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
+      final saldo = (pagadorDoc.data()?['saldoSimulado'] ?? 5450.0).toDouble();
       if (saldo < abono) throw Exception('saldo-insuficiente');
 
-      // 4. El puesto queda a nombre de quien paga (si no es el creador)
-      //    y se suma el abono (el estado se recalcula solo)
+      // El primer pago deja el puesto a nombre de quien paga
       if (!esElCreador) deudor.asignarPagador(uid, nombrePagador);
       deudor.registrarAbono(abono);
       final completo = deudor.estaPagado;
@@ -341,29 +307,27 @@ class ServicioFirebase {
         'deudores': cuenta.deudores.map((d) => d.toMap()).toList(),
       });
 
-      // 5. Mover el dinero simulado: baja el que paga, sube el que cobra
-      //    (si quien paga es el mismo que cobra, el saldo no cambia)
+      // Baja el saldo del que paga y sube el del que cobra, con su movimiento cada uno
       if (cuenta.creadorUid != uid) {
-        tx.set(pagadorRef, {'saldoSimulado': saldo - abono},
-            SetOptions(merge: true));
+        tx.set(pagadorRef, {
+          'saldoSimulado': saldo - abono,
+        }, SetOptions(merge: true));
 
-        // Movimiento del que paga (queda en su historial)
         tx.set(pagadorRef.collection('movimientos').doc(), {
           'tipo': 'pago',
           'monto': abono,
-          'descripcion':
-              completo ? cuenta.titulo : 'Abono a "${cuenta.titulo}"',
+          'descripcion': completo
+              ? cuenta.titulo
+              : 'Abono a "${cuenta.titulo}"',
           'fecha': FieldValue.serverTimestamp(),
         });
 
         if (cuenta.creadorUid.isNotEmpty) {
-          final creadorRef =
-              _firestore.collection('usuarios').doc(cuenta.creadorUid);
-          tx.update(creadorRef, {
-            'saldoSimulado': FieldValue.increment(abono),
-          });
+          final creadorRef = _firestore
+              .collection('usuarios')
+              .doc(cuenta.creadorUid);
+          tx.update(creadorRef, {'saldoSimulado': FieldValue.increment(abono)});
 
-          // Movimiento del que cobra (queda en el historial del creador)
           tx.set(creadorRef.collection('movimientos').doc(), {
             'tipo': 'cobro',
             'monto': abono,
@@ -378,12 +342,7 @@ class ServicioFirebase {
     });
   }
 
-  // =============================================
-  // RECARGAS Y MOVIMIENTOS (saldo simulado)
-  // =============================================
-
-  /// Suma [monto] al saldo y guarda el movimiento, todo en una transacción:
-  /// o se hacen las dos cosas o ninguna.
+  // También en transacción: el saldo y el movimiento se guardan juntos.
   Future<void> recargarSaldo(double monto) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) throw Exception('sin-sesion');
@@ -406,7 +365,6 @@ class ServicioFirebase {
     });
   }
 
-  /// Últimos movimientos del usuario, del más nuevo al más viejo.
   Stream<List<ModeloMovimiento>> escucharMovimientos() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return Stream.value([]);
@@ -421,7 +379,7 @@ class ServicioFirebase {
         .map((q) => q.docs.map(ModeloMovimiento.fromFirestore).toList());
   }
 
-  // ACTUALIZAR - Marcar deudor como pagado
+  // CRUD - Actualizar. Marca a un deudor como pagado completo.
   Future<void> marcarDeudorPagado(String cuentaId, String deudorId) async {
     final doc = await _firestore.collection('cuentas').doc(cuentaId).get();
     if (doc.exists) {
@@ -444,52 +402,42 @@ class ServicioFirebase {
     }
   }
 
-  // ELIMINAR - Borrar una cuenta
+  // CRUD - Eliminar.
   Future<void> eliminarCuenta(String id) async {
     await _firestore.collection('cuentas').doc(id).delete();
   }
 
-  // =============================================
-  // SHARED PREFERENCES (Persistencia Local)
-  // =============================================
-
-  // Guardar nombre de usuario en local
+  // Datos guardados en el teléfono (SharedPreferences): nombre, sesión y último correo.
   Future<void> guardarNombreUsuario(String nombre) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('nombre_usuario', nombre);
   }
 
-  // Obtener nombre de usuario guardado
   Future<String?> obtenerNombreUsuario() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('nombre_usuario');
   }
 
-  // Guardar si el usuario ya inició sesión
   Future<void> guardarSesionActiva(bool activa) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('sesion_activa', activa);
   }
 
-  // Verificar si hay sesión activa
   Future<bool> haySesionActiva() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('sesion_activa') ?? false;
   }
 
-  // Guardar correo del último login
   Future<void> guardarUltimoCorreo(String correo) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('ultimo_correo', correo);
   }
 
-  // Obtener correo del último login
   Future<String?> obtenerUltimoCorreo() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('ultimo_correo');
   }
 
-  // Limpiar datos locales al cerrar sesión
   Future<void> limpiarDatosLocales() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('sesion_activa', false);

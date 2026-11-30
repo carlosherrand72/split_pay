@@ -34,7 +34,6 @@ class ModeloDeudor {
     this.estado = calcularEstado(monto, this.montoPagado);
   }
 
-  /// Lo que le falta por pagar (nunca negativo).
   double get restante {
     final falta = redondear(monto - montoPagado);
     return falta < 0 ? 0 : falta;
@@ -44,12 +43,9 @@ class ModeloDeudor {
 
   /// El abono mínimo es RD\$ 50, salvo que le falte menos que eso:
   /// entonces puede pagar lo que le falta para terminar.
-  double get minimoPermitido =>
-      restante < abonoMinimo ? restante : abonoMinimo;
+  double get minimoPermitido => restante < abonoMinimo ? restante : abonoMinimo;
 
-  /// true si el puesto ya lo tomó otra persona distinta a [uid].
-  bool ocupadoPorOtro(String uid) =>
-      pagadorUid.isNotEmpty && pagadorUid != uid;
+  bool ocupadoPorOtro(String uid) => pagadorUid.isNotEmpty && pagadorUid != uid;
 
   /// La primera vez que alguien paga, el puesto queda a su nombre.
   /// Si el nombre era genérico, se cambia por el nombre real.
@@ -61,7 +57,6 @@ class ModeloDeudor {
     }
   }
 
-  /// Suma un abono y recalcula el estado.
   void registrarAbono(double abono) {
     montoPagado = redondear(montoPagado + abono);
     estado = calcularEstado(monto, montoPagado);
@@ -77,7 +72,6 @@ class ModeloDeudor {
   /// redondeando evitamos deudas de "RD\$ 0.0000001".
   static double redondear(double valor) => (valor * 100).round() / 100;
 
-  // Convertir a Map para guardar en Firestore
   Map<String, dynamic> toMap() {
     return {
       'identificador': identificador,
@@ -90,7 +84,6 @@ class ModeloDeudor {
     };
   }
 
-  // Crear desde un Map de Firestore
   factory ModeloDeudor.fromMap(Map<String, dynamic> mapa) {
     final nombre = (mapa['nombre'] ?? '') as String;
     return ModeloDeudor(
@@ -98,7 +91,8 @@ class ModeloDeudor {
       nombre: nombre,
       // Cuentas viejas no traen este dato: si se llama "Persona N",
       // fue un nombre puesto por la app.
-      nombreGenerico: mapa['nombreGenerico'] as bool? ??
+      nombreGenerico:
+          mapa['nombreGenerico'] as bool? ??
           RegExp(r'^Persona \d+$').hasMatch(nombre),
       pagadorUid: mapa['pagadorUid'] ?? '',
       monto: (mapa['monto'] ?? 0).toDouble(),

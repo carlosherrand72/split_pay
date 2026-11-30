@@ -21,12 +21,22 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
 
   // El stream se crea UNA vez aquí y no dentro de build():
   // así no abrimos una conexión nueva cada vez que la pantalla se redibuja.
-  late final Stream<ModeloUsuario?> _perfil =
-      _controladorPerfil.escucharPerfil();
+  late final Stream<ModeloUsuario?> _perfil = _controladorPerfil
+      .escucharPerfil();
 
   static const _meses = [
-    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-    'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
   ];
 
   String _formatearFecha(DateTime? fecha) {
@@ -65,7 +75,6 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               children: [
-                // ── Encabezado ──
                 Row(
                   children: [
                     Container(
@@ -75,8 +84,10 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                         border: Border.all(color: TemaAplicacion.colorBorde),
                       ),
                       child: IconButton(
-                        icon: Icon(Icons.arrow_back,
-                            color: TemaAplicacion.colorTextoPrimario),
+                        icon: Icon(
+                          Icons.arrow_back,
+                          color: TemaAplicacion.colorTextoPrimario,
+                        ),
                         onPressed: () => Navigator.pop(contexto),
                       ),
                     ),
@@ -93,7 +104,6 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Datos del usuario (tiempo real) ──
                 StreamBuilder<ModeloUsuario?>(
                   stream: _perfil,
                   builder: (contexto, snapshot) {
@@ -108,7 +118,8 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                         child: Text(
                           'No se pudo cargar tu perfil. Revisa tu conexión.',
                           style: TextStyle(
-                              color: TemaAplicacion.colorPendienteTexto),
+                            color: TemaAplicacion.colorPendienteTexto,
+                          ),
                         ),
                       );
                     }
@@ -145,7 +156,6 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Ajustes ──
                 _tituloSeccion('Ajustes'),
                 _tarjeta(
                   relleno: EdgeInsets.zero,
@@ -154,8 +164,10 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                       ValueListenableBuilder<ThemeMode>(
                         valueListenable: TemaAplicacion.modo,
                         builder: (contexto, modo, _) => SwitchListTile(
-                          secondary: Icon(Icons.dark_mode_outlined,
-                              color: TemaAplicacion.colorTextoSecundario),
+                          secondary: Icon(
+                            Icons.dark_mode_outlined,
+                            color: TemaAplicacion.colorTextoSecundario,
+                          ),
                           title: _textoOpcion('Modo oscuro'),
                           value: modo == ThemeMode.dark,
                           onChanged: (_) => TemaAplicacion.alternarModo(),
@@ -193,14 +205,15 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Acerca de ──
                 _tituloSeccion('Acerca de'),
                 _tarjeta(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline,
-                          color: TemaAplicacion.colorTextoSecundario),
+                      Icon(
+                        Icons.info_outline,
+                        color: TemaAplicacion.colorTextoSecundario,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -219,7 +232,6 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                 ),
                 const SizedBox(height: 28),
 
-                // ── Cerrar sesión ──
                 OutlinedButton.icon(
                   onPressed: () => _controladorAuth.cerrarSesion(contexto),
                   style: OutlinedButton.styleFrom(
@@ -240,10 +252,6 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
       ),
     );
   }
-
-  // ──────────────────────────────────────────────────
-  //  WIDGETS PRIVADOS
-  // ──────────────────────────────────────────────────
 
   Widget _tarjetaUsuario(String nombre, String correo, bool soloGoogle) {
     return _tarjeta(
@@ -288,8 +296,10 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: TemaAplicacion.colorAzulSuave,
                     borderRadius: BorderRadius.circular(999),
@@ -308,8 +318,10 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
           ),
           IconButton(
             tooltip: 'Editar nombre',
-            icon: Icon(Icons.edit_outlined,
-                color: TemaAplicacion.colorTextoSecundario),
+            icon: Icon(
+              Icons.edit_outlined,
+              color: TemaAplicacion.colorTextoSecundario,
+            ),
             onPressed: () => _editarNombre(nombre),
           ),
         ],
@@ -405,14 +417,15 @@ class _EstadoVistaPerfil extends State<VistaPerfil> {
                 color: TemaAplicacion.colorTextoSecundario,
               ),
             ),
-      trailing: Icon(Icons.chevron_right,
-          color: TemaAplicacion.colorTextoSecundario),
+      trailing: Icon(
+        Icons.chevron_right,
+        color: TemaAplicacion.colorTextoSecundario,
+      ),
       onTap: alTocar,
     );
   }
 
-  Widget _separador() =>
-      Divider(height: 1, color: TemaAplicacion.colorBorde);
+  Widget _separador() => Divider(height: 1, color: TemaAplicacion.colorBorde);
 }
 
 /// Diálogo para cambiar el nombre. Devuelve true si se guardó.
@@ -431,8 +444,9 @@ class _DialogoEditarNombre extends StatefulWidget {
 
 class _EstadoDialogoEditarNombre extends State<_DialogoEditarNombre> {
   final _claveFormulario = GlobalKey<FormState>();
-  late final TextEditingController _controladorNombre =
-      TextEditingController(text: widget.nombreActual);
+  late final TextEditingController _controladorNombre = TextEditingController(
+    text: widget.nombreActual,
+  );
   bool _guardando = false;
   String? _error;
 
@@ -486,10 +500,7 @@ class _EstadoDialogoEditarNombre extends State<_DialogoEditarNombre> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: const TextStyle(color: Color(0xFFDC2626)),
-              ),
+              Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))),
             ],
           ],
         ),

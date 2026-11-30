@@ -5,16 +5,12 @@ import '../services/firebase_service.dart';
 class ControladorPerfil {
   final ServicioFirebase _servicio = ServicioFirebase();
 
-  /// Datos del usuario en tiempo real.
   Stream<ModeloUsuario?> escucharPerfil() => _servicio.escucharPerfil();
 
-  /// Correo de la sesión actual (viene de Firebase Auth).
   String correoActual() => _servicio.obtenerUsuarioActual()?.email ?? '';
 
-  /// Si entró solo con Google no tiene contraseña que cambiar.
   bool entroSoloConGoogle() => _servicio.entroSoloConGoogle();
 
-  /// Devuelve un mensaje de error, o null si el nombre es válido.
   String? validarNombre(String? valor) {
     final nombre = valor?.trim() ?? '';
     if (nombre.isEmpty) return 'El nombre es obligatorio';

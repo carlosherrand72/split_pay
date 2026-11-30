@@ -37,8 +37,9 @@ class _EstadoDialogoRecuperarContrasena
     extends State<DialogoRecuperarContrasena> {
   final _claveFormulario = GlobalKey<FormState>();
   final _controladorAuth = ControladorAutenticacion();
-  late final TextEditingController _controladorCorreo =
-      TextEditingController(text: widget.correoInicial);
+  late final TextEditingController _controladorCorreo = TextEditingController(
+    text: widget.correoInicial,
+  );
 
   bool _enviando = false;
   bool _enviado = false;
@@ -58,8 +59,9 @@ class _EstadoDialogoRecuperarContrasena
       _error = null;
     });
 
-    final error =
-        await _controladorAuth.enviarRecuperacion(_controladorCorreo.text);
+    final error = await _controladorAuth.enviarRecuperacion(
+      _controladorCorreo.text,
+    );
 
     if (!mounted) return; // el diálogo pudo cerrarse mientras esperábamos
     setState(() {
@@ -119,10 +121,7 @@ class _EstadoDialogoRecuperarContrasena
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: const TextStyle(color: Color(0xFFDC2626)),
-              ),
+              Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))),
             ],
           ],
         ),

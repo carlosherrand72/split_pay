@@ -4,7 +4,6 @@ import '../config/app_theme.dart';
 import '../controllers/wallet_controller.dart';
 
 /// Hoja inferior para recargar saldo simulado.
-/// Uso: await HojaRecarga.mostrar(contexto);
 class HojaRecarga extends StatefulWidget {
   const HojaRecarga({super.key});
 
@@ -104,9 +103,8 @@ class _EstadoHojaRecarga extends State<HojaRecarga> {
                     label: Text('RD\$ $monto'),
                     onPressed: _guardando
                         ? null
-                        : () => setState(
-                              () => _controladorMonto.text = '$monto',
-                            ),
+                        : () =>
+                              setState(() => _controladorMonto.text = '$monto'),
                   ),
               ],
             ),
@@ -114,12 +112,11 @@ class _EstadoHojaRecarga extends State<HojaRecarga> {
             TextFormField(
               controller: _controladorMonto,
               enabled: !_guardando,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              validator: _controladorBilletera.validarMonto,
-              decoration: const InputDecoration(
-                labelText: 'Otro monto (RD\$)',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              validator: _controladorBilletera.validarMonto,
+              decoration: const InputDecoration(labelText: 'Otro monto (RD\$)'),
             ),
             const SizedBox(height: 20),
             ElevatedButton(

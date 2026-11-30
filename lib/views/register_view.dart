@@ -120,7 +120,6 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   ),
                   const SizedBox(height: 32),
 
-                  // Campo de nombre
                   TextFormField(
                     controller: _controladorNombre,
                     keyboardType: TextInputType.name,
@@ -138,7 +137,6 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Campo de correo
                   TextFormField(
                     controller: _controladorCorreo,
                     keyboardType: TextInputType.emailAddress,
@@ -155,7 +153,6 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Campo de contraseña
                   TextFormField(
                     controller: _controladorContrasena,
                     obscureText: !_mostrarContrasena,
@@ -185,7 +182,6 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Confirmar contraseña
                   TextFormField(
                     controller: _controladorConfirmar,
                     obscureText: !_mostrarConfirmarContrasena,
@@ -216,7 +212,6 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Botón de registro
                   ElevatedButton(
                     onPressed: _cargando ? null : _registrar,
                     style: ElevatedButton.styleFrom(
@@ -243,7 +238,6 @@ class _EstadoVistaRegistro extends State<VistaRegistro> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Link para ir al login
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

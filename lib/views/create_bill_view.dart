@@ -23,11 +23,9 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
 
   final List<Map<String, TextEditingController>> _participantes = [];
 
-  /// Nombres opcionales cuando todos pagan lo mismo (uno por persona).
   final List<TextEditingController> _nombresIguales = [];
   static const int _maximoPersonas = 30;
 
-  /// Crea o quita campos de nombre para que haya uno por persona.
   void _ajustarNombresIguales(String texto) {
     final cantidad = int.tryParse(texto) ?? 0;
     if (cantidad < 0 || cantidad > _maximoPersonas) return;
@@ -101,7 +99,9 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
   }
 
   String? _validarTitulo(String? valor) {
-    if (valor == null || valor.trim().isEmpty) return 'El título es obligatorio';
+    if (valor == null || valor.trim().isEmpty) {
+      return 'El título es obligatorio';
+    }
     if (valor.trim().length < 3) return 'Mínimo 3 caracteres';
     return null;
   }
@@ -116,16 +116,16 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
       double montoTotal;
 
       if (_dividirEnPartesIguales) {
-        final montoPorPersona =
-            double.parse(_controladorMontoPorPersona.text);
+        final montoPorPersona = double.parse(_controladorMontoPorPersona.text);
         final cantidad = int.parse(_controladorCantidadPersonas.text);
         montoTotal = montoPorPersona * cantidad;
 
         deudores = List.generate(cantidad, (i) {
           // Si no escribió el nombre, ponemos "Persona N" y lo marcamos
           // como genérico: se cambiará por el nombre real al pagar.
-          final escrito =
-              i < _nombresIguales.length ? _nombresIguales[i].text.trim() : '';
+          final escrito = i < _nombresIguales.length
+              ? _nombresIguales[i].text.trim()
+              : '';
           return ModeloDeudor(
             identificador: '${DateTime.now().millisecondsSinceEpoch}_$i',
             nombre: escrito.isEmpty ? 'Persona ${i + 1}' : escrito,
@@ -157,9 +157,13 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
           context: context,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
-            icon: Icon(Icons.check_circle,
-                color: TemaAplicacion.colorPagado, size: 48),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            icon: Icon(
+              Icons.check_circle,
+              color: TemaAplicacion.colorPagado,
+              size: 48,
+            ),
             title: const Text('¡Cuenta Creada!'),
             content: Text(
               'La cuenta "${_controladorTitulo.text.trim()}" se guardó '
@@ -170,8 +174,11 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  Navigator.pushNamed(context, '/qr-carousel',
-                      arguments: idCuenta);
+                  Navigator.pushNamed(
+                    context,
+                    '/qr-carousel',
+                    arguments: idCuenta,
+                  );
                 },
                 child: const Text('Ver Códigos QR'),
               ),
@@ -192,9 +199,9 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
           context: context,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
-            icon: const Icon(Icons.error,
-                color: Color(0xFFDC2626), size: 48),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            icon: const Icon(Icons.error, color: Color(0xFFDC2626), size: 48),
             title: const Text('Error'),
             content: Text('No se pudo guardar la cuenta: $e'),
             actions: [
@@ -221,7 +228,6 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               children: [
-                // ── Encabezado ──
                 Row(
                   children: [
                     Container(
@@ -231,8 +237,10 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                         border: Border.all(color: TemaAplicacion.colorBorde),
                       ),
                       child: IconButton(
-                        icon: Icon(Icons.arrow_back,
-                            color: TemaAplicacion.colorTextoPrimario),
+                        icon: Icon(
+                          Icons.arrow_back,
+                          color: TemaAplicacion.colorTextoPrimario,
+                        ),
                         onPressed: () => Navigator.pop(contexto),
                       ),
                     ),
@@ -251,13 +259,11 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                 ),
                 const SizedBox(height: 24),
 
-                // ── Formulario ──
                 Form(
                   key: _claveFormulario,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Título
                       TextFormField(
                         controller: _controladorTitulo,
                         validator: _validarTitulo,
@@ -267,7 +273,6 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Switch
                       Container(
                         decoration: BoxDecoration(
                           color: TemaAplicacion.colorSuperficie,
@@ -281,7 +286,8 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                                 ? 'Monto idéntico por persona'
                                 : 'Montos personalizados por persona',
                             style: TextStyle(
-                                color: TemaAplicacion.colorTextoSecundario),
+                              color: TemaAplicacion.colorTextoSecundario,
+                            ),
                           ),
                           value: _dividirEnPartesIguales,
                           onChanged: (valor) =>
@@ -349,8 +355,7 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                                 textCapitalization: TextCapitalization.words,
                                 decoration: InputDecoration(
                                   hintText: 'Persona ${i + 1}',
-                                  prefixIcon:
-                                      const Icon(Icons.person_outline),
+                                  prefixIcon: const Icon(Icons.person_outline),
                                 ),
                               ),
                             ),
@@ -366,7 +371,6 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                         ),
                         const SizedBox(height: 8),
 
-                        // Lista dinámica de participantes
                         ...List.generate(_participantes.length, (indice) {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
@@ -374,8 +378,9 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                             decoration: BoxDecoration(
                               color: TemaAplicacion.colorSuperficie,
                               borderRadius: TemaAplicacion.bordeRedondeado,
-                              border:
-                                  Border.all(color: TemaAplicacion.colorBorde),
+                              border: Border.all(
+                                color: TemaAplicacion.colorBorde,
+                              ),
                             ),
                             child: Row(
                               children: [
@@ -388,7 +393,9 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                                     decoration: const InputDecoration(
                                       labelText: 'Nombre',
                                       contentPadding: EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 8),
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -396,14 +403,15 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                                 Expanded(
                                   flex: 2,
                                   child: TextFormField(
-                                    controller:
-                                        _participantes[indice]['monto'],
+                                    controller: _participantes[indice]['monto'],
                                     keyboardType: TextInputType.number,
                                     validator: _validarMonto,
                                     decoration: const InputDecoration(
                                       labelText: 'RD\$',
                                       contentPadding: EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 8),
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -411,8 +419,9 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                                   onPressed: () =>
                                       _eliminarParticipante(indice),
                                   icon: const Icon(
-                                      Icons.remove_circle_outline,
-                                      color: Color(0xFFDC2626)),
+                                    Icons.remove_circle_outline,
+                                    color: Color(0xFFDC2626),
+                                  ),
                                 ),
                               ],
                             ),
@@ -427,7 +436,6 @@ class _EstadoVistaCrearCuenta extends State<VistaCrearCuenta> {
                       ],
                       const SizedBox(height: 32),
 
-                      // Botón guardar
                       ElevatedButton(
                         onPressed: _guardando ? null : _guardarCuenta,
                         child: _guardando

@@ -10,8 +10,18 @@ class VistaMovimientos extends StatelessWidget {
   const VistaMovimientos({super.key});
 
   static const _meses = [
-    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-    'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
   ];
 
   String _formatearFecha(DateTime? fecha) {
@@ -58,7 +68,6 @@ class VistaMovimientos extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Column(
                 children: [
-                  // ── Encabezado ──
                   Row(
                     children: [
                       Container(
@@ -68,8 +77,10 @@ class VistaMovimientos extends StatelessWidget {
                           border: Border.all(color: TemaAplicacion.colorBorde),
                         ),
                         child: IconButton(
-                          icon: Icon(Icons.arrow_back,
-                              color: TemaAplicacion.colorTextoPrimario),
+                          icon: Icon(
+                            Icons.arrow_back,
+                            color: TemaAplicacion.colorTextoPrimario,
+                          ),
                           onPressed: () => Navigator.pop(contexto),
                         ),
                       ),
@@ -88,7 +99,6 @@ class VistaMovimientos extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // ── Lista en tiempo real ──
                   Expanded(
                     child: StreamBuilder<List<ModeloMovimiento>>(
                       stream: controlador.escucharMovimientos(),
@@ -96,14 +106,16 @@ class VistaMovimientos extends StatelessWidget {
                         if (snapshot.connectionState ==
                             ConnectionState.waiting) {
                           return const Center(
-                              child: CircularProgressIndicator());
+                            child: CircularProgressIndicator(),
+                          );
                         }
                         if (snapshot.hasError) {
                           return Center(
                             child: Text(
                               'No se pudieron cargar los movimientos.',
                               style: TextStyle(
-                                  color: TemaAplicacion.colorPendienteTexto),
+                                color: TemaAplicacion.colorPendienteTexto,
+                              ),
                             ),
                           );
                         }
@@ -114,17 +126,19 @@ class VistaMovimientos extends StatelessWidget {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.swap_vert_rounded,
-                                    size: 48,
-                                    color: TemaAplicacion.colorTextoSecundario),
+                                Icon(
+                                  Icons.swap_vert_rounded,
+                                  size: 48,
+                                  color: TemaAplicacion.colorTextoSecundario,
+                                ),
                                 const SizedBox(height: 8),
                                 Text(
                                   'Aún no tienes movimientos.\n'
                                   'Recarga saldo o paga una cuenta para verlos aquí.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                      color:
-                                          TemaAplicacion.colorTextoSecundario),
+                                    color: TemaAplicacion.colorTextoSecundario,
+                                  ),
                                 ),
                               ],
                             ),
@@ -134,8 +148,7 @@ class VistaMovimientos extends StatelessWidget {
                         return ListView.separated(
                           padding: const EdgeInsets.only(bottom: 24),
                           itemCount: movimientos.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 8),
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (contexto, i) =>
                               _tarjeta(movimientos[i]),
                         );
@@ -152,7 +165,9 @@ class VistaMovimientos extends StatelessWidget {
   }
 
   Widget _tarjeta(ModeloMovimiento m) {
-    final color = m.esEntrada ? TemaAplicacion.colorPagado : const Color(0xFFDC2626);
+    final color = m.esEntrada
+        ? TemaAplicacion.colorPagado
+        : const Color(0xFFDC2626);
     final fondo = m.esEntrada
         ? TemaAplicacion.colorPagadoFondo
         : const Color(0xFFFEE2E2);

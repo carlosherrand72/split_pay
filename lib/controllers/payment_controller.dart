@@ -18,14 +18,13 @@ class ControladorPagos {
 
   static const String _prefijo = 'splitpay';
 
-  /// Texto que se guarda en el QR: `splitpay:<cuentaId>:<deudorId>`.
-  /// Solo lleva IDs: el monto se lee de Firestore, así nadie puede
-  /// cambiar lo que paga editando el QR.
+  /// El QR guarda `splitpay:<cuentaId>:<deudorId>`. Solo lleva IDs: el monto se lee
+  /// de Firestore, así nadie puede cambiar lo que paga editando el QR.
   static String generarCodigo(String cuentaId, String deudorId) {
     return '$_prefijo:$cuentaId:$deudorId';
   }
 
-  /// Lee un texto escaneado. Devuelve null si no es un QR de SplitPay.
+  /// Devuelve null si el texto no es un QR de SplitPay.
   static CodigoPago? leerCodigo(String? texto) {
     if (texto == null) return null;
     final partes = texto.trim().split(':');
@@ -34,32 +33,24 @@ class ControladorPagos {
     return CodigoPago(partes[1], partes[2]);
   }
 
-  /// true si este puesto ya lo tomó otra persona (y yo no soy el creador).
   bool esPuestoDeOtro(ModeloCuenta cuenta, ModeloDeudor deudor) {
     final uid = _servicio.uidActual;
     if (uid == null || cuenta.creadorUid == uid) return false;
     return deudor.ocupadoPorOtro(uid);
   }
 
-  // Saldo simulado del usuario, en tiempo real
   Stream<double> escucharSaldo() => _servicio.escucharSaldo();
 
-  // Buscar la cuenta en Firestore
   Future<ModeloCuenta?> obtenerCuenta(String cuentaId) {
     return _servicio.obtenerCuentaPorId(cuentaId);
   }
 
-  // Buscar a la persona dentro de la cuenta
   ModeloDeudor? buscarDeudor(ModeloCuenta cuenta, String deudorId) {
     for (final deudor in cuenta.deudores) {
       if (deudor.identificador == deudorId) return deudor;
     }
     return null;
   }
-
-  // =============================================
-  // ABONOS (pagar una parte o todo)
-  // =============================================
 
   /// Convierte "1,250.50" o "1250,5" en número.
   double? convertirMonto(String? texto) {
@@ -72,7 +63,6 @@ class ControladorPagos {
     return double.tryParse(normal);
   }
 
-  /// Revisa el monto escrito. Devuelve el error o null si está bien.
   String? validarAbono(String? texto, ModeloDeudor deudor, double? saldo) {
     final abono = convertirMonto(texto);
     if (abono == null || abono <= 0) return 'Escribe un monto válido';
@@ -88,8 +78,7 @@ class ControladorPagos {
     return null;
   }
 
-  /// Pide confirmación y registra el abono en Firestore.
-  /// Devuelve true si el pago se hizo.
+  /// Pide confirmación y registra el abono. Devuelve true si se hizo.
   Future<bool> pagar(
     BuildContext contexto,
     ModeloCuenta cuenta,
@@ -107,10 +96,10 @@ class ControladorPagos {
         content: Text(
           completo
               ? '¿Pagar RD\$ ${abono.toStringAsFixed(2)} '
-                  'de "${cuenta.titulo}"? Con esto terminas tu parte.'
+                    'de "${cuenta.titulo}"? Con esto terminas tu parte.'
               : '¿Abonar RD\$ ${abono.toStringAsFixed(2)} '
-                  'a "${cuenta.titulo}"?\n'
-                  'Te quedarán RD\$ ${queda.toStringAsFixed(2)} por pagar.',
+                    'a "${cuenta.titulo}"?\n'
+                    'Te quedarán RD\$ ${queda.toStringAsFixed(2)} por pagar.',
         ),
         actions: [
           TextButton(
@@ -128,8 +117,6 @@ class ControladorPagos {
     if (confirmar != true || !contexto.mounted) return false;
 
     try {
-      // La transacción comprueba todo (cuenta, deuda, mínimo, saldo)
-      // y mueve el dinero simulado en un solo paso.
       await _servicio.pagarDeudor(
         cuenta.identificador,
         deudor.identificador,
@@ -154,7 +141,8 @@ class ControladorPagos {
       } else if (error.contains('ya-pagado')) {
         mensaje = 'Esta parte ya estaba pagada';
       } else if (error.contains('excede-deuda')) {
-        mensaje = 'El monto es mayor que lo que debes. '
+        mensaje =
+            'El monto es mayor que lo que debes. '
             'Puede que alguien haya abonado hace un momento';
       } else if (error.contains('abono-minimo')) {
         mensaje = 'El abono es menor que el mínimo permitido';
@@ -170,8 +158,7 @@ class ControladorPagos {
 
   void _avisar(BuildContext contexto, String mensaje, {Color? color}) {
     if (!contexto.mounted) return;
-    ScaffoldMessenger.of(contexto).showSnackBar(
-      SnackBar(content: Text(mensaje), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(contexto)
+        .showSnackBar(SnackBar(content: Text(mensaje), backgroundColor: color));
   }
 }
