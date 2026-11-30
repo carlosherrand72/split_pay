@@ -37,6 +37,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
       onPressed: alTocar,
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         foregroundColor: Colors.white,
         backgroundColor: Colors.transparent,
         side: const BorderSide(color: Color(0xFF3B4A6B), width: 1.5),
