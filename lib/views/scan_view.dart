@@ -91,7 +91,6 @@ class _EstadoVistaEscanear extends State<VistaEscanear> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ── Encabezado ──
                   Row(
                     children: [
                       Container(
@@ -101,8 +100,10 @@ class _EstadoVistaEscanear extends State<VistaEscanear> {
                           border: Border.all(color: TemaAplicacion.colorBorde),
                         ),
                         child: IconButton(
-                          icon: Icon(Icons.arrow_back,
-                              color: TemaAplicacion.colorTextoPrimario),
+                          icon: Icon(
+                            Icons.arrow_back,
+                            color: TemaAplicacion.colorTextoPrimario,
+                          ),
                           onPressed: () => Navigator.pop(contexto),
                         ),
                       ),
@@ -121,11 +122,12 @@ class _EstadoVistaEscanear extends State<VistaEscanear> {
                   Text(
                     'Apunta la cámara al QR que te muestra quien cobra',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: TemaAplicacion.colorTextoSecundario),
+                    style: TextStyle(
+                      color: TemaAplicacion.colorTextoSecundario,
+                    ),
                   ),
                   const SizedBox(height: 16),
 
-                  // ── Cámara con un marco guía ──
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),

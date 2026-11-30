@@ -6,7 +6,7 @@ class TemaAplicacion {
   static final ValueNotifier<ThemeMode> modo = ValueNotifier(ThemeMode.light);
   static const String _claveModoOscuro = 'modo_oscuro';
 
-  // Colores de marca (paleta del PPT)
+  // Colores de la marca (los mismos del diseño en Figma)
   static const Color colorPrimario = Color(
     0xFF2563EB,
   ); // Azul eléctrico: botones y acciones
@@ -15,6 +15,7 @@ class TemaAplicacion {
     0xFF101B35,
   ); // Azul marino: fondos oscuros (Inicio, tarjeta de saldo)
 
+  // Estos colores son getters y no const para que cambien con el modo oscuro.
   static bool get _esOscuro => modo.value == ThemeMode.dark;
 
   static Color get colorFondo =>
@@ -24,7 +25,6 @@ class TemaAplicacion {
   static Color get colorSuperficie =>
       _esOscuro ? const Color(0xFF1F2937) : Colors.white;
 
-  // Colores de apoyo
   static Color get colorTextoSecundario =>
       _esOscuro ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
   static Color get colorPendienteTexto =>
@@ -41,7 +41,6 @@ class TemaAplicacion {
   static const Color colorPendiente = Color(0xFF92400E);
   static Color get colorPendienteFondo =>
       _esOscuro ? const Color(0xFFFDE68A) : const Color(0xFFFEF3C7);
-  // Pago parcial (abonos): azul
   static const Color colorParcial = Color(0xFF1E40AF);
   static Color get colorParcialFondo =>
       _esOscuro ? const Color(0xFFBFDBFE) : const Color(0xFFDBEAFE);
@@ -108,7 +107,6 @@ class TemaAplicacion {
         centerTitle: true,
       ),
 
-      // Botón principal (azul)
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colorPrimario,
@@ -120,7 +118,6 @@ class TemaAplicacion {
         ),
       ),
 
-      // Botón secundario (blanco con borde)
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: colorTextoPrimarioTema,
@@ -132,7 +129,6 @@ class TemaAplicacion {
         ),
       ),
 
-      // Enlaces ("¿Olvidaste tu contraseña?", "Ver todas")
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: brillo == Brightness.dark
@@ -142,12 +138,10 @@ class TemaAplicacion {
         ),
       ),
 
-      // Campos de texto
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colorSuperficie,
         hintStyle: TextStyle(color: colorTextoSecundarioTema),
-        // Texto de ayuda y etiqueta con el mismo gris legible del resto
         helperStyle: TextStyle(color: colorTextoSecundarioTema, fontSize: 12),
         labelStyle: TextStyle(color: colorTextoSecundarioTema),
         prefixIconColor: colorTextoSecundarioTema,

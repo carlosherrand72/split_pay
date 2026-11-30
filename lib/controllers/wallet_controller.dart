@@ -8,10 +8,8 @@ class ControladorBilletera {
   /// Tope por recarga (es dinero simulado, pero igual ponemos un límite).
   static const double montoMaximo = 10000;
 
-  /// Montos rápidos que se ofrecen en la hoja de recarga.
   static const List<int> montosRapidos = [500, 1000, 2000, 5000];
 
-  /// Devuelve un mensaje de error, o null si el monto es válido.
   String? validarMonto(String? texto) {
     if (texto == null || texto.trim().isEmpty) return 'Ingresa un monto';
     final monto = double.tryParse(texto.trim().replaceAll(',', '.'));
@@ -22,7 +20,6 @@ class ControladorBilletera {
     return null;
   }
 
-  /// Convierte el texto ya validado a número.
   double convertirMonto(String texto) =>
       double.parse(texto.trim().replaceAll(',', '.'));
 

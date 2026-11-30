@@ -14,9 +14,9 @@ class ChipEstado extends StatelessWidget {
     final (Color fondo, Color texto) = switch (estado) {
       'Pagado' => (TemaAplicacion.colorPagadoFondo, TemaAplicacion.colorPagado),
       'Parcial' => (
-          TemaAplicacion.colorParcialFondo,
-          TemaAplicacion.colorParcial
-        ),
+        TemaAplicacion.colorParcialFondo,
+        TemaAplicacion.colorParcial,
+      ),
       _ => (TemaAplicacion.colorPendienteFondo, TemaAplicacion.colorPendiente),
     };
 

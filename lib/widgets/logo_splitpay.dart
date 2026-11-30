@@ -47,10 +47,22 @@ class _PintorLogo extends CustomPainter {
     // Mitad de arriba: empieza arriba a la derecha (-45°) y gira 180° hacia la izquierda.
     _dibujarMitad(lienzo, centro + separacion, radio, -math.pi / 4, superior);
     // Mitad de abajo: empieza abajo a la izquierda (135°) y gira 180° hacia la derecha.
-    _dibujarMitad(lienzo, centro - separacion, radio, 3 * math.pi / 4, inferior);
+    _dibujarMitad(
+      lienzo,
+      centro - separacion,
+      radio,
+      3 * math.pi / 4,
+      inferior,
+    );
   }
 
-  void _dibujarMitad(Canvas lienzo, Offset centro, double radio, double anguloInicio, Color color) {
+  void _dibujarMitad(
+    Canvas lienzo,
+    Offset centro,
+    double radio,
+    double anguloInicio,
+    Color color,
+  ) {
     final rectangulo = Rect.fromCircle(center: centro, radius: radio);
     final pintura = Paint()
       ..color = color

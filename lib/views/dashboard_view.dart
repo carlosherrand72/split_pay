@@ -8,8 +8,7 @@ import '../widgets/boton_tema.dart';
 import '../widgets/chip_estado.dart';
 import '../widgets/hoja_recarga.dart';
 
-/// Panel principal (mockup "03 · Dashboard").
-/// Diseño original Figma + datos en tiempo real de Firestore.
+/// Pantalla principal: saldo, accesos rápidos y las cuentas del usuario en tiempo real.
 class VistaPanel extends StatefulWidget {
   const VistaPanel({super.key});
 
@@ -29,8 +28,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     _servicio.completarNombreEnMisCuentas();
   }
 
-  /// Botón con borde de la tarjeta de saldo (Recargar y Movimientos
-  /// usan el mismo estilo para que se vean como un par).
   Widget _botonTarjeta({
     required IconData icono,
     required String texto,
@@ -62,7 +59,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     _cargarNombreUsuario();
   }
 
-  /// Diálogo de confirmación antes de eliminar una cuenta.
   void _confirmarEliminacion(BuildContext contexto, ModeloCuenta cuenta) {
     showDialog(
       context: contexto,
@@ -112,15 +108,12 @@ class _EstadoVistaPanel extends State<VistaPanel> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               children: [
-                // ── Encabezado ──
                 _buildEncabezado(contexto),
                 const SizedBox(height: 24),
 
-                // ── Tarjeta de saldo (azul marino) ──
                 _buildTarjetaSaldo(contexto),
                 const SizedBox(height: 24),
 
-                // ── Título de sección ──
                 Row(
                   children: [
                     Text(
@@ -141,7 +134,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                 ),
                 const SizedBox(height: 4),
 
-                // ── Lista en tiempo real desde Firestore ──
                 StreamBuilder<List<ModeloCuenta>>(
                   stream: _controladorCuentas.obtenerCuentasStream(),
                   builder: (contexto, snapshot) {
@@ -158,16 +150,18 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(Icons.error_outline,
-                                  size: 48,
-                                  color: TemaAplicacion.colorPendienteTexto),
+                              Icon(
+                                Icons.error_outline,
+                                size: 48,
+                                color: TemaAplicacion.colorPendienteTexto,
+                              ),
                               const SizedBox(height: 8),
                               Text(
                                 'Error al cargar cuentas:\n${snapshot.error}',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                    color:
-                                        TemaAplicacion.colorPendienteTexto),
+                                  color: TemaAplicacion.colorPendienteTexto,
+                                ),
                               ),
                             ],
                           ),
@@ -188,16 +182,19 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(Icons.receipt_long,
-                                  size: 48,
-                                  color: TemaAplicacion.colorTextoSecundario),
+                              Icon(
+                                Icons.receipt_long,
+                                size: 48,
+                                color: TemaAplicacion.colorTextoSecundario,
+                              ),
                               const SizedBox(height: 8),
                               Text(
                                 'No hay cuentas pendientes de pago.\n'
                                 'Las cuentas pagadas están en el historial.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                    color: TemaAplicacion.colorTextoSecundario),
+                                  color: TemaAplicacion.colorTextoSecundario,
+                                ),
                               ),
                             ],
                           ),
@@ -209,7 +206,8 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                       children: [
                         for (int i = 0; i < cuentas.length; i++) ...[
                           _buildTarjetaCuenta(contexto, cuentas[i]),
-                          if (i < cuentas.length - 1) const SizedBox(height: 12),
+                          if (i < cuentas.length - 1)
+                            const SizedBox(height: 12),
                         ],
                       ],
                     );
@@ -223,16 +221,10 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     );
   }
 
-  // ──────────────────────────────────────────────────
-  //  WIDGETS PRIVADOS
-  // ──────────────────────────────────────────────────
-
-  /// "Hola de nuevo, [nombre]" + botones de acción.
   Widget _buildEncabezado(BuildContext contexto) {
     final colorTexto = Theme.of(contexto).colorScheme.onSurface;
     return Row(
       children: [
-        // Tocar la foto o el nombre abre el Perfil
         Expanded(
           child: InkWell(
             borderRadius: TemaAplicacion.bordeRedondeado,
@@ -243,7 +235,9 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                   radius: 22,
                   backgroundColor: TemaAplicacion.colorAzulSuave,
                   child: Text(
-                    _nombreUsuario.isNotEmpty ? _nombreUsuario[0].toUpperCase() : 'U',
+                    _nombreUsuario.isNotEmpty
+                        ? _nombreUsuario[0].toUpperCase()
+                        : 'U',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: TemaAplicacion.colorTextoPrimario,
@@ -258,9 +252,10 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                       Text(
                         'Hola de nuevo,',
                         style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: colorTexto),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: colorTexto,
+                        ),
                       ),
                       Text(
                         _nombreUsuario,
@@ -273,8 +268,11 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right,
-                    size: 20, color: TemaAplicacion.colorTextoSecundario),
+                Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: TemaAplicacion.colorTextoSecundario,
+                ),
               ],
             ),
           ),
@@ -288,7 +286,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
           child: const BotonTema(),
         ),
         const SizedBox(width: 8),
-        // Botón historial
         Container(
           decoration: BoxDecoration(
             color: TemaAplicacion.colorSuperficie,
@@ -297,8 +294,7 @@ class _EstadoVistaPanel extends State<VistaPanel> {
           ),
           child: IconButton(
             tooltip: 'Historial',
-            icon: Icon(Icons.history,
-                color: TemaAplicacion.colorTextoPrimario),
+            icon: Icon(Icons.history, color: TemaAplicacion.colorTextoPrimario),
             onPressed: () => Navigator.pushNamed(contexto, '/history'),
           ),
         ),
@@ -306,7 +302,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     );
   }
 
-  /// Tarjeta azul marino con saldo simulado y botones principales.
   Widget _buildTarjetaSaldo(BuildContext contexto) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -314,7 +309,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
         color: TemaAplicacion.colorMarino,
         child: Stack(
           children: [
-            // Círculo decorativo
             Positioned(
               right: -60,
               top: -60,
@@ -338,12 +332,16 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                         child: Text(
                           'Saldo simulado disponible',
                           style: TextStyle(
-                              fontSize: 13, color: Color(0xFFA9B6CF)),
+                            fontSize: 13,
+                            color: Color(0xFFA9B6CF),
+                          ),
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: TemaAplicacion.colorPrimarioClaro,
                           borderRadius: BorderRadius.circular(999),
@@ -380,7 +378,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  // Recargar y ver movimientos
                   Row(
                     children: [
                       _botonTarjeta(
@@ -402,13 +399,16 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () => Navigator.pushNamed(
-                              contexto, '/create-bill'),
+                          onPressed: () =>
+                              Navigator.pushNamed(contexto, '/create-bill'),
                           style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(0, 48)),
+                            minimumSize: const Size(0, 48),
+                          ),
                           icon: const Icon(Icons.add, size: 18),
-                          label: const Text('Crear cuenta',
-                              style: TextStyle(fontSize: 14)),
+                          label: const Text(
+                            'Crear cuenta',
+                            style: TextStyle(fontSize: 14),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -421,12 +421,15 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                             foregroundColor: Colors.white,
                             backgroundColor: Colors.transparent,
                             side: const BorderSide(
-                                color: Color(0xFF3B4A6B), width: 1.5),
+                              color: Color(0xFF3B4A6B),
+                              width: 1.5,
+                            ),
                           ),
-                          icon:
-                              const Icon(Icons.qr_code_scanner, size: 18),
-                          label: const Text('Escanear QR',
-                              style: TextStyle(fontSize: 14)),
+                          icon: const Icon(Icons.qr_code_scanner, size: 18),
+                          label: const Text(
+                            'Escanear QR',
+                            style: TextStyle(fontSize: 14),
+                          ),
                         ),
                       ),
                     ],
@@ -440,16 +443,18 @@ class _EstadoVistaPanel extends State<VistaPanel> {
     );
   }
 
-  /// Tarjeta de una cuenta con Dismissible para eliminar deslizando.
+  /// Tarjeta de una cuenta; se desliza hacia un lado para eliminarla.
   Widget _buildTarjetaCuenta(BuildContext contexto, ModeloCuenta cuenta) {
     final colorTexto = Theme.of(contexto).colorScheme.onSurface;
-    // Personas que ya pagaron su parte completa
     final pagados = cuenta.deudores.where((d) => d.estaPagado).toList();
-    // Suma lo que lleva pagado cada uno (incluye abonos parciales)
-    final montoPagado =
-        cuenta.deudores.fold<double>(0, (suma, d) => suma + d.montoPagado);
-    final progreso =
-        cuenta.montoTotal == 0 ? 0.0 : montoPagado / cuenta.montoTotal;
+    // Incluye los abonos parciales
+    final montoPagado = cuenta.deudores.fold<double>(
+      0,
+      (suma, d) => suma + d.montoPagado,
+    );
+    final progreso = cuenta.montoTotal == 0
+        ? 0.0
+        : montoPagado / cuenta.montoTotal;
 
     return Dismissible(
       key: Key(cuenta.identificador),
@@ -610,7 +615,6 @@ class _EstadoVistaPanel extends State<VistaPanel> {
                                   color: TemaAplicacion.colorTextoPrimario,
                                 ),
                               ),
-                              // Si abonó una parte, decimos cuánto le falta
                               if (deudor.estado == 'Parcial')
                                 Text(
                                   'Faltan ${formatearMonto(deudor.restante)}',

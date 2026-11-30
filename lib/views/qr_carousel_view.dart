@@ -19,8 +19,9 @@ class VistaCarruselQr extends StatefulWidget {
 }
 
 class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
-  final PageController _controladorPaginas =
-      PageController(viewportFraction: 0.85);
+  final PageController _controladorPaginas = PageController(
+    viewportFraction: 0.85,
+  );
   final ControladorCuentas _controladorCuentas = ControladorCuentas();
 
   String? _cuentaId;
@@ -50,8 +51,11 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
   Widget build(BuildContext contexto) {
     // Sin cuenta: datos de ejemplo (sin QR real)
     if (_streamCuenta == null) {
-      return _pantalla(contexto, 'Cobro de ejemplo',
-          _controladorCuentas.obtenerDeudoresDeEjemplo());
+      return _pantalla(
+        contexto,
+        'Cobro de ejemplo',
+        _controladorCuentas.obtenerDeudoresDeEjemplo(),
+      );
     }
 
     return StreamBuilder<ModeloCuenta?>(
@@ -59,7 +63,8 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
       builder: (contexto, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-              body: Center(child: CircularProgressIndicator()));
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
         final cuenta = snapshot.data;
         if (cuenta == null) {
@@ -71,7 +76,10 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
   }
 
   Widget _pantalla(
-      BuildContext contexto, String titulo, List<ModeloDeudor> deudores) {
+    BuildContext contexto,
+    String titulo,
+    List<ModeloDeudor> deudores,
+  ) {
     final pagados = deudores.where((d) => d.estado == 'Pagado').length;
 
     return Scaffold(
@@ -82,7 +90,6 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
               children: [
-                // ── Encabezado ──
                 Row(
                   children: [
                     Container(
@@ -92,8 +99,10 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                         border: Border.all(color: TemaAplicacion.colorBorde),
                       ),
                       child: IconButton(
-                        icon: Icon(Icons.arrow_back,
-                            color: TemaAplicacion.colorTextoPrimario),
+                        icon: Icon(
+                          Icons.arrow_back,
+                          color: TemaAplicacion.colorTextoPrimario,
+                        ),
                         onPressed: () => Navigator.pop(contexto),
                       ),
                     ),
@@ -118,16 +127,16 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                     deudores.isEmpty
                         ? 'Esta cuenta ya no existe'
                         : 'Desliza y muestra a cada persona su QR · '
-                            '$pagados de ${deudores.length} pagado',
+                              '$pagados de ${deudores.length} pagado',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                        color: TemaAplicacion.colorTextoSecundario,
-                        fontSize: 14),
+                      color: TemaAplicacion.colorTextoSecundario,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // ── Carrusel de QR ──
                 if (deudores.isNotEmpty)
                   SizedBox(
                     height: 440,
@@ -140,7 +149,6 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                   ),
                 const SizedBox(height: 24),
 
-                // ── Resumen en vivo ──
                 if (deudores.isNotEmpty) ...[
                   Text(
                     'Resumen de la Cuenta en Vivo',
@@ -161,7 +169,6 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
     );
   }
 
-  /// Tarjeta del carrusel: nombre, monto y su QR (o un check si ya pagó).
   Widget _tarjetaQr(ModeloDeudor deudor) {
     final pagado = deudor.estado == 'Pagado';
     final codigo = _cuentaId == null
@@ -177,8 +184,11 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
           color: TemaAplicacion.colorPagadoFondo,
           borderRadius: TemaAplicacion.bordeRedondeado,
         ),
-        child: const Icon(Icons.check_circle,
-            size: 96, color: TemaAplicacion.colorPagado),
+        child: const Icon(
+          Icons.check_circle,
+          size: 96,
+          color: TemaAplicacion.colorPagado,
+        ),
       );
     } else if (codigo != null) {
       centro = QrImageView(
@@ -197,8 +207,11 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
       );
     } else {
       // Datos de ejemplo: no hay cuenta real que codificar
-      centro = Icon(Icons.qr_code_2_rounded,
-          size: 180, color: TemaAplicacion.colorBorde);
+      centro = Icon(
+        Icons.qr_code_2_rounded,
+        size: 180,
+        color: TemaAplicacion.colorBorde,
+      );
     }
 
     return Container(
@@ -250,7 +263,9 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
               codigo,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 10, color: TemaAplicacion.colorTextoSecundario),
+                fontSize: 10,
+                color: TemaAplicacion.colorTextoSecundario,
+              ),
             ),
           ],
         ],
@@ -295,7 +310,7 @@ class _EstadoVistaCarruselQr extends State<VistaCarruselQr> {
                 Text(
                   deudor.estado == 'Parcial'
                       ? '${formatearMonto(deudor.montoPagado)} de '
-                          '${formatearMonto(deudor.monto)}'
+                            '${formatearMonto(deudor.monto)}'
                       : 'RD\$ ${deudor.monto.toStringAsFixed(2)}',
                   style: TextStyle(
                     fontSize: 13,

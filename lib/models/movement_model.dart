@@ -19,7 +19,9 @@ class ModeloMovimiento {
   /// Los pagos restan al saldo; recargas y cobros suman.
   bool get esEntrada => tipo != 'pago';
 
-  factory ModeloMovimiento.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+  factory ModeloMovimiento.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final datos = doc.data() ?? {};
     final marca = datos['fecha'];
     return ModeloMovimiento(

@@ -80,11 +80,9 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Logo
                     const Center(child: LogoSplitPay(tamano: 64)),
                     const SizedBox(height: 24),
 
-                    // Título
                     Text(
                       'Bienvenido a SplitPay',
                       textAlign: TextAlign.center,
@@ -105,7 +103,6 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     ),
                     const SizedBox(height: 32),
 
-                    // Label correo
                     Text(
                       'Correo electrónico',
                       style: TextStyle(
@@ -149,7 +146,6 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Label contraseña
                     Text(
                       'Contraseña',
                       style: TextStyle(
@@ -207,7 +203,6 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     ),
                     const SizedBox(height: 8),
 
-                    // ¿Olvidaste tu contraseña?
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
@@ -233,7 +228,6 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Botón Iniciar Sesión
                     ElevatedButton(
                       onPressed: _cargando || _cargandoGoogle
                           ? null
@@ -266,7 +260,6 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Separador "o"
                     Row(
                       children: [
                         Expanded(
@@ -289,7 +282,6 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Botón Google
                     OutlinedButton(
                       onPressed: _cargando || _cargandoGoogle
                           ? null
@@ -339,7 +331,6 @@ class _EstadoVistaInicioSesion extends State<VistaInicioSesion> {
                     ),
                     const SizedBox(height: 28),
 
-                    // Link para registro
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

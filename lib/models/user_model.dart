@@ -15,18 +15,11 @@ class ModeloUsuario {
     this.fechaRegistro,
   });
 
-  // Convertir a Map para guardar en Firestore
   Map<String, dynamic> toMap() {
-    return {
-      'nombre': nombre,
-      'correo': correo,
-      'saldoSimulado': saldoSimulado,
-    };
+    return {'nombre': nombre, 'correo': correo, 'saldoSimulado': saldoSimulado};
   }
 
-  // Crear desde un documento de Firestore
   factory ModeloUsuario.fromFirestore(DocumentSnapshot doc) {
-    // Si el documento viene vacío usamos un mapa vacío (evita errores)
     final datos = (doc.data() as Map<String, dynamic>?) ?? {};
     final fecha = datos['fechaRegistro'];
     return ModeloUsuario(
